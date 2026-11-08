@@ -416,6 +416,7 @@ onMapClick: (point, coordinates) async {
 Cluster labels are Flutter widgets like every other symbol. In
 `symbolTextBuilder`, `symbol.data.featureId` is the cluster ID of a cluster
 label. `setGeoJsonSource` replaces the data and parses it off the UI thread.
+See [`examples/map_clusters`](examples/map_clusters/) for a complete sample.
 
 ### Externally controlled cameras
 
@@ -534,8 +535,8 @@ The controller belongs to its `MapLibreMap`. Do not call `dispose()` yourself
 and do not use it after the map widget has been removed.
 
 See the [`example`](example/) app and the standalone [`examples`](examples/)
-for Flutter markers, runtime style controls, heatmap and hillshade layers, and
-custom Flutter GPU rendering.
+for Flutter markers, runtime style controls, point clustering, heatmap and
+hillshade layers, and custom Flutter GPU rendering.
 
 For implementation boundaries and validation commands, see the
 [source layout guide](doc/architecture.md).

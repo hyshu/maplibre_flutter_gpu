@@ -13,6 +13,7 @@ flutter pub get
 flutter_packages=(
     example
     examples/gpu_map_scene
+    examples/map_clusters
     examples/map_layers
     examples/map_style_controls
     examples/tv_map_explorer
@@ -67,6 +68,7 @@ test -s assets/shaderbundles/MapShaders.shaderbundle
 unit_test_packages=(
     example
     examples/gpu_map_scene
+    examples/map_clusters
     examples/map_layers
     examples/map_style_controls
     examples/tv_map_explorer
