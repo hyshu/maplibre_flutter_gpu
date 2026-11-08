@@ -7,7 +7,7 @@ their owning library while separating responsibilities into files.
 
 | Location | Responsibility |
 | --- | --- |
-| `lib/src/controller/` | Application camera and style operations. |
+| `lib/src/controller/` | Application camera, style, source, and feature query operations. |
 | `lib/src/geo/` | Camera values, geographic bounds, and constraints. |
 | `lib/src/state/` | Viewport changes, style sessions, render scheduling, and gestures. |
 | `lib/src/widgets/map/` | Map lifecycle, layer composition, gesture region, and GPU image ownership. |

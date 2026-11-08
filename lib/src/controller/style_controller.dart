@@ -208,12 +208,12 @@ mixin _StyleController on _ControllerBinding {
 
   /// Adds the style layer described by `properties`.
   ///
-  /// Supports [FillExtrusionLayerProperties], [HeatmapLayerProperties], and
-  /// [HillshadeLayerProperties]. Other property types cause an
-  /// [UnsupportedError]. `sourceId` identifies an existing source and `layerId`
-  /// identifies the new layer. If `belowLayerId`
-  /// is provided, the new layer is inserted immediately before that layer in
-  /// style order.
+  /// Supports [CircleLayerProperties], [FillExtrusionLayerProperties],
+  /// [HeatmapLayerProperties], [HillshadeLayerProperties], and
+  /// [SymbolLayerProperties]. Other property types cause an
+  /// [UnsupportedError]. `sourceId` identifies an existing source and
+  /// `layerId` identifies the new layer. If `belowLayerId` is provided, the
+  /// new layer is inserted immediately before that layer in style order.
   ///
   /// `sourceLayer` selects a layer within a vector source. `minzoom` is
   /// inclusive and `maxzoom` is exclusive. `filter` must be a JSON-encodable
@@ -237,16 +237,22 @@ mixin _StyleController on _ControllerBinding {
   }) async {
     _ensureNotDisposed();
     final layerType = switch (properties) {
+      CircleLayerProperties() => 'circle',
       FillExtrusionLayerProperties() => 'fill-extrusion',
       HeatmapLayerProperties() => 'heatmap',
       HillshadeLayerProperties() => 'hillshade',
+      SymbolLayerProperties() => 'symbol',
       _ => throw UnsupportedError(
-        'Only FillExtrusionLayerProperties, HeatmapLayerProperties, '
-        'and HillshadeLayerProperties are supported',
+        'Only CircleLayerProperties, FillExtrusionLayerProperties, '
+        'HeatmapLayerProperties, HillshadeLayerProperties, '
+        'and SymbolLayerProperties are supported',
       ),
     };
-    final values = properties.toJson();
-    final visibility = values.remove('visibility');
+    final paint = properties.toJson();
+    final layout = <String, dynamic>{
+      for (final name in _layoutPropertyNames)
+        if (paint.containsKey(name)) name: paint.remove(name),
+    };
     final layer = <String, dynamic>{
       'id': layerId,
       'type': layerType,
@@ -255,8 +261,8 @@ mixin _StyleController on _ControllerBinding {
       'minzoom': ?minzoom,
       'maxzoom': ?maxzoom,
       'filter': ?filter,
-      if (visibility != null) 'layout': {'visibility': visibility},
-      'paint': values,
+      if (layout.isNotEmpty) 'layout': layout,
+      'paint': paint,
     };
     await _prepareStyleMutation();
     _bridge.addStyleLayerJson(jsonEncode(layer), belowLayerId: belowLayerId);
@@ -361,6 +367,56 @@ mixin _StyleController on _ControllerBinding {
 
     return filter == null ? null : jsonDecode(filter);
   }
+
+  /// Style properties that belong in a layer's `layout` object.
+  ///
+  /// Every other property that a [LayerProperties] encodes is paint.
+  static const _layoutPropertyNames = {
+    'visibility',
+    'circle-sort-key',
+    'symbol-placement',
+    'symbol-spacing',
+    'symbol-avoid-edges',
+    'symbol-sort-key',
+    'symbol-z-order',
+    'icon-allow-overlap',
+    'icon-ignore-placement',
+    'icon-optional',
+    'icon-rotation-alignment',
+    'icon-size',
+    'icon-text-fit',
+    'icon-text-fit-padding',
+    'icon-image',
+    'icon-rotate',
+    'icon-padding',
+    'icon-keep-upright',
+    'icon-offset',
+    'icon-anchor',
+    'icon-pitch-alignment',
+    'text-pitch-alignment',
+    'text-rotation-alignment',
+    'text-field',
+    'text-font',
+    'text-size',
+    'text-max-width',
+    'text-line-height',
+    'text-letter-spacing',
+    'text-justify',
+    'text-radial-offset',
+    'text-variable-anchor',
+    'text-variable-anchor-offset',
+    'text-anchor',
+    'text-max-angle',
+    'text-writing-mode',
+    'text-rotate',
+    'text-padding',
+    'text-keep-upright',
+    'text-transform',
+    'text-offset',
+    'text-allow-overlap',
+    'text-ignore-placement',
+    'text-optional',
+  };
 
   Future<void> _prepareStyleMutation() async {
     final callback = _beforeStyleMutation;

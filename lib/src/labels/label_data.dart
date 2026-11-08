@@ -1,3 +1,6 @@
+/// @docImport '../controller/maplibre_map_controller.dart';
+library;
+
 import 'dart:ui' show Color, TextDirection;
 
 /// Resolved horizontal alignment of shaped text.
@@ -275,7 +278,8 @@ class const LabelData({
   /// Numeric identifiers are an [int], or a [double] when they do not fit an
   /// [int]. Other identifiers are a [String]. The value is null when the
   /// feature has no identifier. A cluster symbol from a clustered GeoJSON
-  /// source carries its cluster ID.
+  /// source carries its cluster ID, which
+  /// [MapLibreMapController.getClusterExpansionZoom] accepts.
   final Object? featureId,
 }) {
   this : visualText = visualText ?? text;

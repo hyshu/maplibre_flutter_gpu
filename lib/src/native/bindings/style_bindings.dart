@@ -24,6 +24,12 @@ mixin MaplibreBridgeStyleBindings {
   StyleAddLayerD? _styleAddLayer;
   StyleLayerJsonD? _styleSetLayerProperties;
   StyleLayerIdD? _styleRemoveLayer;
+  StyleAddSourceD? _styleAddSource;
+  StyleSourceIdD? _styleRemoveSource;
+  StyleSetGeoJsonD? _styleSetGeoJson;
+  StyleQueryRenderedFeaturesD? _styleQueryRenderedFeatures;
+  StyleQuerySourceFeaturesD? _styleQuerySourceFeatures;
+  StyleQueryClusterD? _styleQueryCluster;
   Int32VoidD? _isStyleLoaded;
 
   /// Whether MapLibre has parsed and loaded the current style document.
@@ -208,6 +214,180 @@ mixin MaplibreBridgeStyleBindings {
     final id = layerId.toNativeUtf8();
     try {
       if (callback(id) == 0) _throwStyleError('removeLayer failed');
+    } finally {
+      calloc.free(id);
+    }
+  }
+
+  /// Adds the source represented by [sourceJson] as [sourceId].
+  void addStyleSourceJson(String sourceId, String sourceJson) {
+    _lifecycle.ensureActive();
+    final callback = _symbols.requireSymbol(
+      _styleAddSource,
+      'addSource',
+      feature: 'runtime sources',
+    );
+    final id = sourceId.toNativeUtf8();
+    final source = sourceJson.toNativeUtf8();
+    try {
+      if (callback(id, source) == 0) _throwStyleError('addSource failed');
+    } finally {
+      calloc.free(source);
+      calloc.free(id);
+    }
+  }
+
+  /// Removes [sourceId], which no layer may still reference.
+  void removeStyleSource(String sourceId) {
+    _lifecycle.ensureActive();
+    final callback = _symbols.requireSymbol(
+      _styleRemoveSource,
+      'removeSource',
+      feature: 'runtime sources',
+    );
+    final id = sourceId.toNativeUtf8();
+    try {
+      if (callback(id) == 0) _throwStyleError('removeSource failed');
+    } finally {
+      calloc.free(id);
+    }
+  }
+
+  /// Replaces the data of the GeoJSON source [sourceId] with [geojson].
+  ///
+  /// MapLibre parses the data on a background thread. The returned future
+  /// completes with true once the data is applied, and with false when a later
+  /// update, removal of the source, or disposal of the map discarded it.
+  /// Rejections that native reports immediately throw a [StateError]. Data
+  /// that is not valid GeoJSON completes the future with an [ArgumentError].
+  Future<bool> setGeoJsonSourceJson(String sourceId, String geojson) {
+    _lifecycle.ensureActive();
+    final update = _symbols.requireSymbol(
+      _styleSetGeoJson,
+      'setGeoJsonSource',
+      feature: 'runtime sources',
+    );
+    final result = Completer<bool>();
+    late final NativeCallable<GeoJsonCompletionN> callback;
+    callback = NativeCallable<GeoJsonCompletionN>.listener((int status) {
+      callback.close();
+      if (status < 0) {
+        result.completeError(
+          ArgumentError.value(
+            sourceId,
+            'sourceId',
+            'MapLibre rejected the GeoJSON data for this source',
+          ),
+        );
+      } else {
+        result.complete(status > 0);
+      }
+    });
+    final id = sourceId.toNativeUtf8();
+    final data = geojson.toNativeUtf8();
+    final bool accepted;
+    try {
+      accepted = update(id, data, callback.nativeFunction) != 0;
+    } catch (_) {
+      callback.close();
+      rethrow;
+    } finally {
+      calloc.free(data);
+      calloc.free(id);
+    }
+    if (!accepted) {
+      // Native never invokes a callback for a request it rejects.
+      callback.close();
+      _throwStyleError('setGeoJsonSource failed');
+    }
+
+    return result.future;
+  }
+
+  /// Returns the rendered features inside a logical-pixel box as a GeoJSON
+  /// FeatureCollection string.
+  ///
+  /// Equal corners query a single point. [layerIdsJson] and [filterJson] are
+  /// JSON values, and null means no restriction.
+  String queryRenderedFeaturesJson(
+    double left,
+    double top,
+    double right,
+    double bottom, {
+    String? layerIdsJson,
+    String? filterJson,
+  }) {
+    _lifecycle.ensureActive();
+    final callback = _symbols.requireSymbol(
+      _styleQueryRenderedFeatures,
+      'queryRenderedFeatures',
+      feature: 'feature queries',
+    );
+    final layers = layerIdsJson?.toNativeUtf8() ?? nullptr.cast<Utf8>();
+    final filter = filterJson?.toNativeUtf8() ?? nullptr.cast<Utf8>();
+    try {
+      final value = callback(left, top, right, bottom, layers, filter);
+      if (value.address == 0) _throwStyleError('queryRenderedFeatures failed');
+
+      return value.toDartString();
+    } finally {
+      if (filter.address != 0) calloc.free(filter);
+      if (layers.address != 0) calloc.free(layers);
+    }
+  }
+
+  /// Returns the loaded features of [sourceId] as a GeoJSON FeatureCollection
+  /// string.
+  String querySourceFeaturesJson(
+    String sourceId, {
+    String? sourceLayersJson,
+    String? filterJson,
+  }) {
+    _lifecycle.ensureActive();
+    final callback = _symbols.requireSymbol(
+      _styleQuerySourceFeatures,
+      'querySourceFeatures',
+      feature: 'feature queries',
+    );
+    final id = sourceId.toNativeUtf8();
+    final layers = sourceLayersJson?.toNativeUtf8() ?? nullptr.cast<Utf8>();
+    final filter = filterJson?.toNativeUtf8() ?? nullptr.cast<Utf8>();
+    try {
+      final value = callback(id, layers, filter);
+      if (value.address == 0) _throwStyleError('querySourceFeatures failed');
+
+      return value.toDartString();
+    } finally {
+      if (filter.address != 0) calloc.free(filter);
+      if (layers.address != 0) calloc.free(layers);
+      calloc.free(id);
+    }
+  }
+
+  /// Reads one cluster of the clustered GeoJSON source [sourceId].
+  ///
+  /// [query] selects the expansion zoom (0), the direct children (1), or the
+  /// leaves (2). The result is a JSON number for the expansion zoom and a
+  /// GeoJSON FeatureCollection string otherwise.
+  String queryClusterJson(
+    String sourceId,
+    int clusterId,
+    int query, {
+    int limit = 0,
+    int offset = 0,
+  }) {
+    _lifecycle.ensureActive();
+    final callback = _symbols.requireSymbol(
+      _styleQueryCluster,
+      'cluster queries',
+      feature: 'feature queries',
+    );
+    final id = sourceId.toNativeUtf8();
+    try {
+      final value = callback(id, clusterId, query, limit, offset);
+      if (value.address == 0) _throwStyleError('cluster query failed');
+
+      return value.toDartString();
     } finally {
       calloc.free(id);
     }

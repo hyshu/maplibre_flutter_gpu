@@ -170,6 +170,7 @@ abstract final class SourceFiles {
     'lib/src/controller/camera_controller.dart',
     'lib/src/controller/projection_controller.dart',
     'lib/src/controller/style_controller.dart',
+    'lib/src/controller/source_controller.dart',
   ];
 
   /// The Dart FFI bindings to the native bridge.
