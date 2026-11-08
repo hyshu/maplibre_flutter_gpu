@@ -196,6 +196,8 @@ void copyContentRefs(LabelStaticExport& target, const LabelStaticExport& source)
     target.logicalTextLength = source.logicalTextLength;
     target.visualTextSectionsOffset = source.visualTextSectionsOffset;
     target.visualTextSectionCount = source.visualTextSectionCount;
+    target.featureIdOffset = source.featureIdOffset;
+    target.featureIdLength = source.featureIdLength;
 }
 
 LabelDynamicExport dynamicRecord(const LabelExport& label, uint32_t staticIndex) {
@@ -318,6 +320,8 @@ LabelExport legacyRecord(const LabelStaticExport& statik, const LabelDynamicExpo
     result.visualTextSectionsOffset = statik.visualTextSectionsOffset;
     result.visualTextSectionCount = statik.visualTextSectionCount;
     result.tileWrap = dynamic.tileWrap;
+    result.featureIdOffset = statik.featureIdOffset;
+    result.featureIdLength = statik.featureIdLength;
     return result;
 }
 
@@ -344,6 +348,9 @@ StaticContentRefs appendStaticContent(std::vector<uint8_t>& blob,
     utf8FromUTF16(logical, utf8);
     refs.logicalText = appendString(blob, utf8);
     refs.icon = appendString(blob, symbol.icon);
+    if (const auto featureId = mln::featureIDtoString(symbol.featureID)) {
+        refs.featureId = appendString(blob, *featureId);
+    }
     refs.fontsOffset = appendFonts(blob, symbol.textFontStack, fontRefs);
     refs.fontCount = static_cast<uint32_t>(symbol.textFontStack.size());
     refs.sectionsOffset = appendSections(blob,
@@ -381,6 +388,8 @@ void applyStaticContent(LabelStaticExport& record,
     record.textSectionCount = refs.sectionCount;
     record.visualTextSectionsOffset = refs.visualSectionsOffset;
     record.visualTextSectionCount = refs.visualSectionCount;
+    record.featureIdOffset = refs.featureId.offset;
+    record.featureIdLength = refs.featureId.length;
     const auto layerRef = appendString(blob, layer);
     record.layerOffset = layerRef.offset;
     record.layerLength = layerRef.length;

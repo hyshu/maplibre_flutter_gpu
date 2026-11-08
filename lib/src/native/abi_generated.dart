@@ -111,10 +111,10 @@ abstract final class CommandFillExtrusionFeaturesAbi {
   static const int metadataId = 56;
 }
 
-/// Byte offsets of C++ `LabelExport` (size 352).
+/// Byte offsets of C++ `LabelExport` (size 360).
 abstract final class LabelExportAbi {
   LabelExportAbi._();
-  static const int size = 352;
+  static const int size = 360;
   static const int lat = 0;
   static const int lon = 8;
   static const int iconLat = 16;
@@ -198,12 +198,14 @@ abstract final class LabelExportAbi {
   static const int visualTextSectionsOffset = 336;
   static const int visualTextSectionCount = 340;
   static const int tileWrap = 344;
+  static const int featureIdOffset = 348;
+  static const int featureIdLength = 352;
 }
 
-/// Byte offsets of C++ `LabelStaticExport` (size 200).
+/// Byte offsets of C++ `LabelStaticExport` (size 208).
 abstract final class LabelStaticExportAbi {
   LabelStaticExportAbi._();
-  static const int size = 200;
+  static const int size = 208;
   static const int fontSize = 0;
   static const int textR = 4;
   static const int textG = 8;
@@ -254,6 +256,8 @@ abstract final class LabelStaticExportAbi {
   static const int logicalTextLength = 188;
   static const int visualTextSectionsOffset = 192;
   static const int visualTextSectionCount = 196;
+  static const int featureIdOffset = 200;
+  static const int featureIdLength = 204;
 }
 
 /// Byte offsets of C++ `LabelDynamicExport` (size 152).

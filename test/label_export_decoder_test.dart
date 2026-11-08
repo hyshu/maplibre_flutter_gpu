@@ -1231,4 +1231,96 @@ void main() {
     expect(labels.map((label) => label.renderOrder), <int>[3, 7]);
     expect(identical(labels[0].textPath, labels[1].textPath), isTrue);
   });
+
+  test('feature identifiers keep their numeric or string type', () {
+    const numericFlag = 1 << 9;
+    final blob = _Blob();
+    _SplitExport record(String? id, {bool numeric = false}) {
+      final statik = _SplitExport(LabelStaticExportAbi.size)
+        ..string(
+          blob,
+          LabelStaticExportAbi.layerOffset,
+          LabelStaticExportAbi.layerLength,
+          'cluster-count',
+        )
+        ..u32(LabelStaticExportAbi.styleFlags, numeric ? numericFlag : 0);
+      if (id != null) {
+        statik.string(
+          blob,
+          LabelStaticExportAbi.featureIdOffset,
+          LabelStaticExportAbi.featureIdLength,
+          id,
+        );
+      }
+
+      return statik;
+    }
+
+    final records = [
+      record('42', numeric: true),
+      record('1.5', numeric: true),
+      record('42'),
+      record(null),
+    ];
+    final bytes = Uint8List.fromList([
+      for (final record in records) ...record.bytes,
+    ]);
+    final staticLabels = decodeLabelStaticExports(
+      bytes: bytes,
+      blob: blob.build(),
+      count: records.length,
+      stride: LabelStaticExportAbi.size,
+    );
+
+    expect(staticLabels.map((label) => label.label.featureId), [
+      42,
+      1.5,
+      '42',
+      null,
+    ]);
+    expect(staticLabels.first.label.featureId, isA<int>());
+
+    final refreshed = decodeLabelStaticScalarExports(
+      bytes: bytes,
+      count: records.length,
+      stride: LabelStaticExportAbi.size,
+      previous: staticLabels,
+    );
+    expect(refreshed.map((label) => label.label.featureId), [
+      42,
+      1.5,
+      '42',
+      null,
+    ]);
+
+    final placement = _SplitExport(LabelDynamicExportAbi.size)
+      ..u32(LabelDynamicExportAbi.staticIndex, 0);
+    final placed = decodeLabelDynamicExports(
+      bytes: placement.bytes,
+      blob: Uint8List(0),
+      count: 1,
+      stride: LabelDynamicExportAbi.size,
+      staticLabels: staticLabels,
+    );
+    expect(placed.single.featureId, 42);
+
+    final legacyBlob = _Blob();
+    final legacy = _Export()
+      ..u32(LabelExportAbi.styleFlags, numericFlag)
+      ..string(
+        legacyBlob,
+        LabelExportAbi.featureIdOffset,
+        LabelExportAbi.featureIdLength,
+        '7',
+      );
+    expect(
+      decodeLabelExports(
+        bytes: legacy.bytes,
+        blob: legacyBlob.build(),
+        count: 1,
+        stride: LabelExportAbi.size,
+      ).single.featureId,
+      7,
+    );
+  });
 }

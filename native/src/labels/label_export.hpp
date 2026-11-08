@@ -23,6 +23,8 @@ constexpr uint32_t kIconRotationMap = 1u << 5;
 constexpr uint32_t kTextKeepUpright = 1u << 6;
 constexpr uint32_t kIconKeepUpright = 1u << 7;
 constexpr uint32_t kTextRTL = 1u << 8;
+// The feature identifier string encodes a number rather than text.
+constexpr uint32_t kFeatureIdNumeric = 1u << 9;
 
 constexpr uint32_t kSectionHasColor = 1u << 0;
 constexpr uint32_t kSectionHasImage = 1u << 1;
@@ -156,8 +158,11 @@ struct LabelExport {
     uint32_t visualTextSectionsOffset;
     uint32_t visualTextSectionCount;
     int32_t tileWrap;
+    // Empty when the source feature has no identifier.
+    uint32_t featureIdOffset;
+    uint32_t featureIdLength;
 };
-static_assert(sizeof(LabelExport) == 352, "LabelExport size must be stable for FFI");
+static_assert(sizeof(LabelExport) == 360, "LabelExport size must be stable for FFI");
 
 COMMAND_EXPORT_ABI_OFFSET(LabelExport, lat, 0);
 COMMAND_EXPORT_ABI_OFFSET(LabelExport, lon, 8);
@@ -242,6 +247,8 @@ COMMAND_EXPORT_ABI_OFFSET(LabelExport, logicalTextLength, 332);
 COMMAND_EXPORT_ABI_OFFSET(LabelExport, visualTextSectionsOffset, 336);
 COMMAND_EXPORT_ABI_OFFSET(LabelExport, visualTextSectionCount, 340);
 COMMAND_EXPORT_ABI_OFFSET(LabelExport, tileWrap, 344);
+COMMAND_EXPORT_ABI_OFFSET(LabelExport, featureIdOffset, 348);
+COMMAND_EXPORT_ABI_OFFSET(LabelExport, featureIdLength, 352);
 
 // Variable-size values use byte offsets into the static label blob.
 struct LabelStaticExport {
@@ -295,8 +302,11 @@ struct LabelStaticExport {
     uint32_t logicalTextLength;
     uint32_t visualTextSectionsOffset;
     uint32_t visualTextSectionCount;
+    // Empty when the source feature has no identifier.
+    uint32_t featureIdOffset;
+    uint32_t featureIdLength;
 };
-static_assert(sizeof(LabelStaticExport) == 200, "LabelStaticExport size must be stable for FFI");
+static_assert(sizeof(LabelStaticExport) == 208, "LabelStaticExport size must be stable for FFI");
 COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, fontSize, 0);
 COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, textR, 4);
 COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, textG, 8);
@@ -347,6 +357,8 @@ COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, logicalTextOffset, 184);
 COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, logicalTextLength, 188);
 COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, visualTextSectionsOffset, 192);
 COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, visualTextSectionCount, 196);
+COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, featureIdOffset, 200);
+COMMAND_EXPORT_ABI_OFFSET(LabelStaticExport, featureIdLength, 204);
 
 // Path offsets use the dynamic blob and staticIndex joins cached content.
 struct LabelDynamicExport {

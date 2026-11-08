@@ -226,6 +226,7 @@ List<LabelData> decodeLabelDynamicExports({
             Endian.little,
           ),
           icon: cached.icon,
+          featureId: cached.featureId,
         ),
       );
     }

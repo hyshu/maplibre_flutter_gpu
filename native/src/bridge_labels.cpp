@@ -441,7 +441,11 @@ void bridge_extractLabels(const mln::TransformState* renderedState) {
                                : 0u) |
                           (symbol.textKeepUpright ? kTextKeepUpright : 0u) |
                           (symbol.iconKeepUpright ? kIconKeepUpright : 0u) |
-                          (symbol.textRTL ? kTextRTL : 0u);
+                          (symbol.textRTL ? kTextRTL : 0u) |
+                          (symbol.featureID.is<uint64_t>() || symbol.featureID.is<int64_t>() ||
+                                   symbol.featureID.is<double>()
+                               ? kFeatureIdNumeric
+                               : 0u);
         base.textJustify = static_cast<uint32_t>(symbol.textJustify);
         base.renderGroup = symbol.renderGroup;
         base.renderOrder = symbol.renderOrder;

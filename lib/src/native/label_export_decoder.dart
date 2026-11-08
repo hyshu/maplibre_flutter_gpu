@@ -24,6 +24,7 @@ const _iconRotationMapFlag = 1 << 5;
 const _textKeepUprightFlag = 1 << 6;
 const _iconKeepUprightFlag = 1 << 7;
 const _textRtlFlag = 1 << 8;
+const _featureIdNumericFlag = 1 << 9;
 
 const _sectionColorFlag = 1 << 0;
 const _sectionImageFlag = 1 << 1;
