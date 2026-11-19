@@ -37,16 +37,12 @@ mixin _SourceController on _StyleController {
 
   /// Adds a GeoJSON source with decoded `geojson` data.
   ///
-  /// `promoteId` names the property used as the feature identifier. This is
-  /// equivalent to [addSource] with a [GeojsonSourceProperties].
+  /// This is equivalent to [addSource] with a [GeojsonSourceProperties].
+  /// Feature identifiers come from the `id` member of each GeoJSON Feature.
   Future<void> addGeoJsonSource(
     String sourceId,
-    Map<String, dynamic> geojson, {
-    String? promoteId,
-  }) => addSource(
-    sourceId,
-    GeojsonSourceProperties(data: geojson, promoteId: promoteId),
-  );
+    Map<String, dynamic> geojson,
+  ) => addSource(sourceId, GeojsonSourceProperties(data: geojson));
 
   /// Replaces the data of the GeoJSON source identified by `sourceId`.
   ///

@@ -16,6 +16,7 @@ void maplibre_session_release(void*);
 int maplibre_init(int, int, float, const char*);
 int maplibre_is_style_loaded();
 const char* maplibre_style_last_error();
+const char* maplibre_style_get_source_attributions();
 int maplibre_style_add_source(const char*, const char*);
 int maplibre_style_remove_source(const char*);
 int maplibre_style_add_layer(const char*, const char*);
@@ -115,11 +116,29 @@ int main() {
     MAPLIBRE_TEST_CHECK(renderUntil([] { return maplibre_is_style_loaded() != 0; }));
 
     const char* source = R"({"type":"geojson","cluster":true,"clusterRadius":50,"clusterMaxZoom":14,
-        "clusterProperties":{"sum":["+",["get","value"]]},
+        "clusterProperties":{"sum":["+",["get","value"]]},"attribution":"<b>Points</b>",
         "data":{"type":"FeatureCollection","features":[]}})";
     MAPLIBRE_TEST_CHECK(maplibre_style_add_source("points", source) == 1);
     MAPLIBRE_TEST_CHECK(maplibre_style_add_source("points", source) == 0);
     MAPLIBRE_TEST_CHECK(std::strstr(maplibre_style_last_error(), "source already exists"));
+    MAPLIBRE_TEST_CHECK(std::string(maplibre_style_get_source_attributions()) ==
+                        R"(["<b>Points</b>"])");
+
+    // Invalid GeoJSON options reject the source instead of disabling clustering.
+    MAPLIBRE_TEST_CHECK(maplibre_style_add_source("invalid", R"({"type":"geojson","cluster":true,
+        "clusterProperties":{"sum":["bogus",["get","value"]]},
+        "data":{"type":"FeatureCollection","features":[]}})") == 0);
+    MAPLIBRE_TEST_CHECK(std::strstr(maplibre_style_last_error(), "clusterProperties"));
+    MAPLIBRE_TEST_CHECK(maplibre_style_add_source("invalid", R"({"type":"geojson","attribution":1,
+        "data":{"type":"FeatureCollection","features":[]}})") == 0);
+    MAPLIBRE_TEST_CHECK(std::strstr(maplibre_style_last_error(), "attribution must be a string"));
+    MAPLIBRE_TEST_CHECK(maplibre_style_remove_source("invalid") == 0);
+    MAPLIBRE_TEST_CHECK(std::strstr(maplibre_style_last_error(), "source not found"));
+    MAPLIBRE_TEST_CHECK(maplibre_style_add_source("unattributed", R"({"type":"geojson","attribution":null,
+        "data":{"type":"FeatureCollection","features":[]}})") == 1);
+    MAPLIBRE_TEST_CHECK(std::string(maplibre_style_get_source_attributions()) ==
+                        R"(["<b>Points</b>"])");
+    MAPLIBRE_TEST_CHECK(maplibre_style_remove_source("unattributed") == 1);
     MAPLIBRE_TEST_CHECK(maplibre_style_add_layer(
                             R"({"id":"clusters","type":"circle","source":"points","filter":["has","point_count"]})",
                             nullptr) == 1);
@@ -191,6 +210,7 @@ int main() {
         MAPLIBRE_TEST_CHECK(maplibre_style_remove_layer(layer) == 1);
     }
     MAPLIBRE_TEST_CHECK(maplibre_style_remove_source("points") == 1);
+    MAPLIBRE_TEST_CHECK(std::string(maplibre_style_get_source_attributions()) == "[]");
     MAPLIBRE_TEST_CHECK(renderUntil([] { return circleCount() == 0; }));
 
     // Teardown completes an update that is still parsing.
@@ -205,5 +225,5 @@ int main() {
     }
     MAPLIBRE_TEST_CHECK(g_first.load() != kPending);
     maplibre_shutdown_all();
-    std::puts("GeoJSON sources, clusters, feature queries, and label feature IDs passed");
+    std::puts("GeoJSON sources, attribution, clusters, feature queries, and label feature IDs passed");
 }

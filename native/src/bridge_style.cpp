@@ -6,6 +6,7 @@
 #include <mln/renderer/renderer.hpp>
 #include <mln/style/conversion/filter.hpp>
 #include <mln/style/conversion/geojson.hpp>
+#include <mln/style/conversion/geojson_options.hpp>
 #include <mln/style/conversion/json.hpp>
 #include <mln/style/conversion/layer.hpp>
 #include <mln/style/conversion/source.hpp>
@@ -38,12 +39,21 @@
 
 namespace {
 
+// MapLibre Native drops the attribution of GeoJSON sources, so the bridge
+// keeps it for sources added at runtime. An entry applies only while the
+// source it was created for remains alive.
+struct GeoJSONAttribution {
+    mapbox::base::WeakPtr<mln::style::Source> source;
+    std::string html;
+};
+
 struct StyleSessionState {
     std::string result;
     char error[1024]{};
     // The newest accepted GeoJSON update for each source. Older updates that
     // finish parsing later are discarded.
     std::map<std::string, uint64_t> geoJSONGenerations;
+    std::map<std::string, GeoJSONAttribution> geoJSONAttributions;
 };
 
 std::map<void*, StyleSessionState> g_styleSessions;
@@ -135,12 +145,19 @@ template <typename Values> std::string stringArrayJSON(const Values &values) {
     return {buffer.GetString(), buffer.GetSize()};
 }
 
-std::string sourceAttributionsJSON(const mln::style::Style &style) {
+std::string sourceAttributionsJSON(const mln::style::Style &style,
+                                   const std::map<std::string, GeoJSONAttribution> &geoJSON) {
     rapidjson::StringBuffer buffer;
     rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
     writer.StartArray();
     for (const auto *source : style.getSources()) {
-        const auto attribution = source->getAttribution();
+        auto attribution = source->getAttribution();
+        if (!attribution) {
+            const auto entry = geoJSON.find(source->getID());
+            if (entry != geoJSON.end() && entry->second.source.get() == source) {
+                attribution = entry->second.html;
+            }
+        }
         if (attribution && !attribution->empty()) {
             writer.String(attribution->c_str(),
                           static_cast<rapidjson::SizeType>(attribution->size()));
@@ -335,7 +352,7 @@ MAPLIBRE_API const char *maplibre_style_get_source_ids(void) {
 MAPLIBRE_API const char *maplibre_style_get_source_attributions(void) {
     return readStyleValue("get source attributions", [] {
         const auto &map = static_cast<const mln::Map &>(*g_map);
-        return sourceAttributionsJSON(map.getStyle());
+        return sourceAttributionsJSON(map.getStyle(), styleSession().geoJSONAttributions);
     });
 }
 
@@ -498,14 +515,49 @@ MAPLIBRE_API int maplibre_style_add_source(const char *source_id, const char *so
             setStyleError("add source", std::string("source already exists: ") + source_id);
             return false;
         }
+        mln::JSDocument document;
+        document.Parse<0>(source_json);
+        if (document.HasParseError()) {
+            setStyleError("add source", mln::formatJSONParseError(document));
+            return false;
+        }
         mln::style::conversion::Error error;
-        auto source = mln::style::conversion::convertJSON<std::unique_ptr<mln::style::Source>>(
-            source_json, error, std::string(source_id));
+        auto source = mln::style::conversion::convert<std::unique_ptr<mln::style::Source>>(
+            document, error, std::string(source_id));
         if (!source) {
             setStyleError("add source", error.message);
             return false;
         }
+        std::string attribution;
+        if ((*source)->as<mln::style::GeoJSONSource>()) {
+            // MapLibre Native replaces every option with its default when one
+            // is invalid, which would silently disable clustering.
+            mln::style::conversion::Error optionsError;
+            if (!mln::style::conversion::convert<mln::style::GeoJSONOptions>(document,
+                                                                            optionsError)) {
+                setStyleError("add source", optionsError.message);
+                return false;
+            }
+            const auto member = document.FindMember("attribution");
+            if (member != document.MemberEnd() && !member->value.IsNull()) {
+                if (!member->value.IsString()) {
+                    setStyleError("add source", "GeoJSON source attribution must be a string");
+                    return false;
+                }
+                attribution.assign(member->value.GetString(), member->value.GetStringLength());
+            }
+        }
+        auto weakSource = (*source)->makeWeakPtr();
         g_map->getStyle().addSource(std::move(*source));
+        auto &attributions = styleSession().geoJSONAttributions;
+        std::erase_if(attributions, [](const auto &entry) { return !entry.second.source; });
+        if (attribution.empty()) {
+            attributions.erase(source_id);
+        } else {
+            attributions.insert_or_assign(source_id,
+                                          GeoJSONAttribution{std::move(weakSource),
+                                                             std::move(attribution)});
+        }
         return true;
     });
 }
@@ -523,6 +575,7 @@ MAPLIBRE_API int maplibre_style_remove_source(const char *source_id) {
             setStyleError("remove source", std::string("source is used by a layer: ") + source_id);
             return false;
         }
+        styleSession().geoJSONAttributions.erase(source_id);
         return true;
     });
 }

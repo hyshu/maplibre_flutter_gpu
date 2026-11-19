@@ -70,7 +70,6 @@ GeojsonSourceProperties earthquakeSource(
       ['get', 'mag'],
     ],
   },
-  promoteId: 'id',
   attribution:
       '<a href="https://earthquake.usgs.gov/">USGS</a> earthquakes · '
       '<a href="https://maplibre.org/">MapLibre</a> sample',

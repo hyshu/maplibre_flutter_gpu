@@ -46,8 +46,6 @@ void main() {
           ],
         },
         lineMetrics: false,
-        generateId: true,
-        promoteId: 'code',
       ).toJson(),
       {
         'type': 'geojson',
@@ -67,9 +65,34 @@ void main() {
           ],
         },
         'lineMetrics': false,
-        'generateId': true,
-        'promoteId': 'code',
       },
+    );
+  });
+
+  test('clusterMaxZoom defaults to one zoom below maxzoom', () {
+    expect(
+      const GeojsonSourceProperties(cluster: true, maxzoom: 2).toJson(),
+      containsPair('clusterMaxZoom', 1),
+    );
+    expect(
+      const GeojsonSourceProperties(cluster: true, maxzoom: 0).toJson(),
+      containsPair('clusterMaxZoom', 0),
+    );
+    expect(
+      const GeojsonSourceProperties(
+        cluster: true,
+        maxzoom: 2,
+        clusterMaxZoom: 5,
+      ).toJson(),
+      containsPair('clusterMaxZoom', 5),
+    );
+    expect(
+      const GeojsonSourceProperties(cluster: true).toJson(),
+      isNot(contains('clusterMaxZoom')),
+    );
+    expect(
+      const GeojsonSourceProperties(maxzoom: 2).toJson(),
+      isNot(contains('clusterMaxZoom')),
     );
   });
 
@@ -175,21 +198,17 @@ void main() {
   });
 
   test(
-    'addGeoJsonSource forwards promoteId and removeSource reaches native',
+    'addGeoJsonSource adds a GeoJSON source and removeSource reaches native',
     () async {
       final bridge = _SourceBridge();
       final controller = MapLibreMapController.bind(bridge);
       addTearDown(controller.dispose);
 
-      final added = controller.addGeoJsonSource(
-        'stations',
-        points,
-        promoteId: 'code',
-      );
+      final added = controller.addGeoJsonSource('stations', points);
       await pumpEventQueue();
       bridge.completeData('stations', applied: true);
       await added;
-      expect(bridge.sources['stations']!['promoteId'], 'code');
+      expect(bridge.sources['stations']!['type'], 'geojson');
 
       await controller.removeSource('stations');
       expect(bridge.sources, isEmpty);

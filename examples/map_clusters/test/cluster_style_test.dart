@@ -45,7 +45,7 @@ void main() {
         ['get', 'mag'],
       ],
     });
-    expect(source['promoteId'], 'id');
+    expect(source['attribution'], contains('USGS'));
     expect(source['data'], same(earthquakes));
   });
 

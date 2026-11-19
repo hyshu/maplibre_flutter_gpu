@@ -496,7 +496,7 @@ instance received by `onMapCreated` for later use.
 | Method | Description |
 | --- | --- |
 | `addSource(sourceId, properties)` | Adds a source. Inline GeoJSON data is parsed off the UI thread. |
-| `addGeoJsonSource(sourceId, geojson, promoteId: ...)` | Adds a GeoJSON source with decoded data. |
+| `addGeoJsonSource(sourceId, geojson)` | Adds a GeoJSON source with decoded data. |
 | `setGeoJsonSource(sourceId, geojson)` | Replaces GeoJSON data. Overlapping updates apply only the latest. |
 | `removeSource(sourceId)` | Removes a source that no layer uses. |
 | `queryRenderedFeatures(point, layerIds, filter)` | Returns the GeoJSON features rendered at a logical pixel. |
