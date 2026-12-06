@@ -100,7 +100,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download Linux bridge
@@ -250,7 +250,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download Linux bridge
@@ -326,7 +326,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download Ubuntu 22.04 Linux bridge
@@ -371,7 +371,7 @@ jobs:
     runs-on: ubuntu-22.04-arm
     timeout-minutes: 180
     env:
-      FLUTTER_REVISION: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -408,7 +408,7 @@ jobs:
         run: |
           set -euo pipefail
           git clone \
-            --branch 3.47.0 \
+            --branch 3.50.2 \
             --depth 1 \
             https://github.com/flutter/flutter.git \
             "$FLUTTER_ROOT"
@@ -567,7 +567,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Set up MSVC
@@ -617,7 +617,7 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 240
     env:
-      FLUTTER_REVISION: 4cf24164269a5ebf0c16a028a00727d0e77bbb05
+      FLUTTER_REVISION: 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
     steps:
       - name: Enable long Git paths
         shell: pwsh
@@ -636,7 +636,7 @@ jobs:
           FLUTTER_ROOT: ${{ runner.temp }}\flutter
         run: |
           git clone `
-            --branch 3.47.0 `
+            --branch 3.50.2 `
             --depth 1 `
             https://github.com/flutter/flutter.git `
             $env:FLUTTER_ROOT
@@ -814,7 +814,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download Android arm64 artifact
@@ -886,7 +886,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download iOS artifact
@@ -983,7 +983,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download Darwin artifact
@@ -1047,7 +1047,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: false
 
       - name: Download Darwin artifact
@@ -1100,23 +1100,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          workaround="$GITHUB_WORKSPACE/tool/ci/with_flutter_3_47_0_macos_aot_workaround.sh"
           (
             cd e2e/visual/gpu_app
-            "$workaround" run \
-              flutter drive \
-                --profile \
-                --driver=test_driver/performance_test.dart \
-                --target=integration_test/performance_test.dart \
-                --device-id=macos \
-                --dart-define=VISUAL_E2E_SCENE=geometry
+            flutter drive \
+              --profile \
+              --driver=test_driver/performance_test.dart \
+              --target=integration_test/performance_test.dart \
+              --device-id=macos \
+              --dart-define=VISUAL_E2E_SCENE=geometry
           ) 2>&1 | tee e2e/visual/report-macos-functional/performance.log
           test -s e2e/visual/gpu_app/build/integration_response_data.json
-
-      - name: Restore Flutter SDK
-        if: ${{ always() }}
-        shell: bash
-        run: ./tool/ci/with_flutter_3_47_0_macos_aot_workaround.sh restore
 
       - name: Collect profile data
         if: ${{ always() }}
@@ -1242,7 +1235,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download Android arm64 artifact
@@ -1542,7 +1535,6 @@ jobs:
               --device=model=MediumPhone.arm,version=35,locale=en,orientation=portrait \
               --timeout=15m \
               --directories-to-pull="$external_dir" \
-              --environment-variables="visualScenes=${ANDROID_E2E_SCENES}" \
               --num-flaky-test-attempts=0 \
               --results-dir="$results_dir" \
               --client-details=matrixLabel="visual-parity-${renderer}-${FIREBASE_RESULTS_ID}" \
@@ -1701,7 +1693,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.0
+          flutter-version: 3.50.2
           cache: true
 
       - name: Download Firebase Test Lab results

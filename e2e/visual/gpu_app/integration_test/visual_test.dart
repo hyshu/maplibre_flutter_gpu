@@ -12,6 +12,9 @@ import 'command_coverage.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  if (Platform.isIOS) {
+    reportVisualE2eRunMarkers(binding.reportData ??= <String, dynamic>{});
+  }
   if (visualE2ePerformanceEnabled) {
     binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
   }

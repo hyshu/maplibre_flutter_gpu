@@ -387,7 +387,7 @@ validate_drive_identity() {
   fi
   for scene in "${scenes[@]}"; do
     local scene_ready_count=0
-    scene_ready_count="$(grep -Fc "VISUAL_E2E_READY|$label|$scene" "$log_file" || true)"
+    scene_ready_count="$(grep -Fxc "VISUAL_E2E_READY|$label|$scene" "$log_file" || true)"
     if [[ "$scene_ready_count" -ne 1 ]]; then
       echo "[$label] expected one readiness marker for $scene; got $scene_ready_count." >&2
       return 65
@@ -470,6 +470,7 @@ run_fixture() {
     local run_token="$label-$invocation-$capture_id"
     local -a dart_defines=()
     mkdir -p "$fixture_capture_dir"
+    : >"$fixture_capture_dir/markers.log"
     rm -f "$timeout_marker"
 
     if [[ "${#scenes[@]}" -eq 1 ]]; then
@@ -565,7 +566,7 @@ run_fixture() {
       local app_pid=""
       if ! app_pid="$(
         validate_drive_identity \
-          "$current_log" "$label" "$run_token" "$scenes_define"
+          "$fixture_capture_dir/markers.log" "$label" "$run_token" "$scenes_define"
       )"; then
         drive_status=65
       elif [[ -n "$last_app_pid" && "$app_pid" == "$last_app_pid" ]]; then

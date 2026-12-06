@@ -1,8 +1,7 @@
 // Byte-level layout of the uniform buffers the renderer hands to Flutter GPU.
 //
-// Every offset and size here mirrors a MapLibre UBO struct. The renderer packs
-// native fields into these positions, so a wrong value corrupts a draw
-// without producing an explicit error.
+// The packer copies matching native uniform blocks and repacks fill properties
+// into the layout expected by the Flutter shaders.
 import '../native/draw_command.dart';
 
 /// Byte sizes of the uniform blocks exported for one shader.

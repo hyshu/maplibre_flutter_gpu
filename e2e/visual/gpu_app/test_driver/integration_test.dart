@@ -13,6 +13,12 @@ Future<void> main() async {
 
   await integrationDriver(
     responseDataCallback: (Map<String, dynamic>? data) async {
+      final markers = data?['visual_run_markers'] as List<dynamic>?;
+      if (markers != null) {
+        await File(
+          '${output.path}/markers.log',
+        ).writeAsString('${markers.cast<String>().join('\n')}\n', flush: true);
+      }
       final performancePath =
           Platform.environment['VISUAL_E2E_PERFORMANCE_OUTPUT'];
       if (performancePath == null || performancePath.isEmpty) {
