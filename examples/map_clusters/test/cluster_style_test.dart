@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_map_clusters_example/cluster_bubble.dart';
@@ -58,12 +59,26 @@ void main() {
     expect(clusterLayer(visible: false).toJson()['visibility'], 'none');
     expect(
       clusterCountLayer(widgetMarkers: false).toJson()['text-color'],
-      '#1d2a33',
+      '#ffffff',
     );
     expect(
       clusterCountLayer(widgetMarkers: true).toJson()['text-color'],
       clusterLayer(visible: true).toJson()['circle-color'],
     );
+  });
+
+  test('counts have readable contrast across the magnitude scale', () {
+    for (var i = 1; i < magnitudeColors.length; i++) {
+      final low = Color(magnitudeColors[i - 1].$2);
+      final high = Color(magnitudeColors[i].$2);
+      for (var step = 0; step <= 100; step++) {
+        final fill = Color.lerp(low, high, step / 100)!;
+        final contrast =
+            (clusterCountColor.computeLuminance() + 0.05) /
+            (fill.computeLuminance() + 0.05);
+        expect(contrast, greaterThanOrEqualTo(4.5));
+      }
+    }
   });
 
   test('abbreviated counts parse and size bubbles like the circle layer', () {

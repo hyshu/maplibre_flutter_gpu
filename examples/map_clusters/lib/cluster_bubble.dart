@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'cluster_style.dart';
+
 /// A tappable Flutter marker for one cluster.
 ///
 /// The diameter follows the same point-count steps as the circle layer, so
@@ -59,7 +61,7 @@ class ClusterBubble extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              color: Colors.white,
+              color: clusterCountColor,
               fontWeight: .bold,
               fontSize: 13,
             ),

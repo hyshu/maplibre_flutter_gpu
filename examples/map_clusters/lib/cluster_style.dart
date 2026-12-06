@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 
 const basemapStyleUrl = 'https://tiles.openfreemap.org/styles/positron';
@@ -14,10 +16,13 @@ const earthquakeLayerIds = [clusterLayerId, clusterCountLayerId, pointLayerId];
 
 /// Magnitude stops shared by the map colors and the legend.
 const magnitudeColors = [
-  (2.0, 0xff2b83ba),
-  (4.0, 0xfffdae61),
+  (2.0, 0xff17679a),
+  (4.0, 0xffab5000),
   (6.0, 0xffd7191c),
 ];
+
+/// Text color used over the magnitude scale in both marker modes.
+const clusterCountColor = Color(0xffffffff);
 
 /// Clustering and filtering choices shown by the sample.
 class const ClusterSettings({
@@ -113,7 +118,9 @@ SymbolLayerProperties clusterCountLayer({required bool widgetMarkers}) => .new(
   textSize: 12,
   textAllowOverlap: true,
   textIgnorePlacement: true,
-  textColor: widgetMarkers ? _magnitudeColor('maxMag') : '#1d2a33',
+  textColor: widgetMarkers
+      ? _magnitudeColor('maxMag')
+      : _hex(clusterCountColor.toARGB32()),
 );
 
 /// Individual earthquakes outside any cluster.
