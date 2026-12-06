@@ -19,6 +19,10 @@ void bridge_finishRenderOnOwner() {
     g_renderDirty.store(shouldContinue, std::memory_order_release);
     if (stationaryTransitionExpired) {
         g_frameNeedsRepaint.store(false, std::memory_order_relaxed);
+        // Loaded frames can settle once the bounded stationary repaint has
+        // ended. Partial frames still wait for their remaining resources.
+        g_mapIdle.store(g_frameModeFull.load(std::memory_order_relaxed),
+                        std::memory_order_relaxed);
     }
 #if MLN_RENDER_BACKEND_COMMAND_EXPORT
     // An in-flight self-update can already have requested the next frame.
