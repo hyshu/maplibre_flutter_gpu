@@ -29,6 +29,35 @@ Future<List<int>> pixelAt(
 }
 
 void main() {
+  testWidgets(
+    'dispose releases both frozen and recently revealed images before another frame',
+    (tester) async {
+      final controller = MapRenderFreezeController();
+      await tester.pumpWidget(
+        MapRenderFreeze(
+          controller: controller,
+          child: const ColoredBox(color: Color(0xff112233)),
+        ),
+      );
+      final previous = ui.Image.onCreate;
+      final images = <ui.Image>[];
+      try {
+        ui.Image.onCreate = images.add;
+        controller.pause(1);
+        controller.resume();
+        controller.reveal();
+        controller.pause(1);
+      } finally {
+        ui.Image.onCreate = previous;
+      }
+      expect(images, hasLength(2));
+      expect(images.every((image) => !image.debugDisposed), isTrue);
+      controller.dispose();
+      expect(images.every((image) => image.debugDisposed), isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('freezes painted layers across updates and proportional resize', (
     tester,
   ) async {
