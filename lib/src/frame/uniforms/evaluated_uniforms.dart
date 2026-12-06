@@ -82,7 +82,7 @@ void _packEvaluatedUniforms({
     }
   } else if (shader == ShaderType.fillOutlineTriangulated &&
       fillOutlineUsesDataDrivenPipeline(flags)) {
-    // Unpatterned outlines reuse the native fade field for color and opacity bits.
+    // The Flutter outline shader reads color and opacity flags from its fade slot.
     destinationData.setUint32(
       propsOffset + RendererUboAbi.fillOutlineDataDrivenMaskOffset,
       fillOutlineDataDrivenMask(flags),
