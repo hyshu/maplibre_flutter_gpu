@@ -1,11 +1,48 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' as dart_ui show Image;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:vector_math/vector_math.dart' as vector_math;
 
 import '../../frame/gpu_state.dart';
 import '../../native/maplibre_ffi.dart' show FrameClearColor;
+
+/// Releases Flutter render resources immediately. An in-flight native pause
+/// request retains the bridge until its callback completes.
+void disposeMapRenderResources({
+  required Future<void>? nativePauseBarrier,
+  required VoidCallback? destroyBridge,
+  required VoidCallback? disposeRenderer,
+  required MapGpuResourcePool targets,
+}) {
+  try {
+    if (nativePauseBarrier == null) {
+      destroyBridge?.call();
+    } else if (destroyBridge != null) {
+      unawaited(
+        nativePauseBarrier
+            .whenComplete(destroyBridge)
+            .catchError(
+              (Object error, StackTrace stackTrace) => FlutterError.reportError(
+                FlutterErrorDetails(
+                  exception: error,
+                  stack: stackTrace,
+                  library: 'maplibre_flutter_gpu',
+                  context: ErrorDescription('while disposing the native map'),
+                ),
+              ),
+            ),
+      );
+    }
+  } finally {
+    try {
+      disposeRenderer?.call();
+    } finally {
+      targets.dispose();
+    }
+  }
+}
 
 /// Owns GPU images and cached values reused between painted frames.
 class MapGpuResources {
