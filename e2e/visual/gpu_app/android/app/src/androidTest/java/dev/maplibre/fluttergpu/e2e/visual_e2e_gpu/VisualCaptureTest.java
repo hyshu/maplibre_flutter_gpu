@@ -1,12 +1,10 @@
 package dev.maplibre.fluttergpu.e2e.visual_e2e_gpu;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.Intent;
-import android.os.Bundle;
 import android.os.SystemClock;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -15,11 +13,8 @@ import androidx.test.uiautomator.UiDevice;
 import org.junit.Test;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 public final class VisualCaptureTest {
     private static final String INITIAL_ROUTE_EXTRA = "route";
@@ -28,7 +23,7 @@ public final class VisualCaptureTest {
             "VISUAL_E2E_READY|maplibre_flutter_gpu|";
     private static final long READY_TIMEOUT_MILLIS = 60_000;
 
-    private static final List<String> EXPECTED_SCENES = Arrays.asList(
+    private static final List<String> SCENES = Arrays.asList(
             "geometry",
             "text-symbol",
             "3d-buildings",
@@ -50,32 +45,9 @@ public final class VisualCaptureTest {
         File externalFiles = targetContext.getExternalFilesDir(null);
         assertNotNull("External files directory is unavailable", externalFiles);
 
-        for (String scene : visualScenes()) {
+        for (String scene : SCENES) {
             captureScene(device, targetContext, externalFiles, scene);
         }
-    }
-
-    private static List<String> visualScenes() {
-        Bundle arguments = InstrumentationRegistry.getArguments();
-        String rawScenes = arguments.getString("visualScenes");
-        assertNotNull("Instrumentation argument visualScenes is required", rawScenes);
-
-        List<String> scenes = new ArrayList<>();
-        for (String value : rawScenes.split("\\|", -1)) {
-            scenes.add(value.trim());
-        }
-
-        Set<String> uniqueScenes = new HashSet<>(scenes);
-        assertEquals(
-                "visualScenes contains duplicate scenes",
-                scenes.size(),
-                uniqueScenes.size());
-        assertEquals(
-                "visualScenes must contain every supported scene",
-                new HashSet<>(EXPECTED_SCENES),
-                uniqueScenes);
-
-        return scenes;
     }
 
     private static void captureScene(

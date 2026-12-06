@@ -1535,7 +1535,6 @@ jobs:
               --device=model=MediumPhone.arm,version=35,locale=en,orientation=portrait \
               --timeout=15m \
               --directories-to-pull="$external_dir" \
-              --environment-variables="visualScenes=${ANDROID_E2E_SCENES}" \
               --num-flaky-test-attempts=0 \
               --results-dir="$results_dir" \
               --client-details=matrixLabel="visual-parity-${renderer}-${FIREBASE_RESULTS_ID}" \
