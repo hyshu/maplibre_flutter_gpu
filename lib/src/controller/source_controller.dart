@@ -55,7 +55,8 @@ mixin _SourceController on _StyleController {
   /// completes the future without applying the data.
   ///
   /// Throws a [StateError] when the source does not exist or is not a GeoJSON
-  /// source. Throws an [ArgumentError] when `geojson` is not valid GeoJSON.
+  /// source. Throws an [ArgumentError] if the latest update contains invalid
+  /// GeoJSON.
   Future<void> setGeoJsonSource(
     String sourceId,
     Map<String, dynamic> geojson,

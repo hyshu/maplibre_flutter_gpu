@@ -619,16 +619,16 @@ MAPLIBRE_API int maplibre_style_set_geojson_async(
             },
             [session, sourceID, generation, completion, weakSource](
                 std::shared_ptr<mln::style::GeoJSONData> data) {
-                if (!data) {
-                    completion->finish(kGeoJSONInvalid);
-                    return;
-                }
                 // A live source proves that its map and session are still alive.
                 if (auto guard = weakSource.lock(); !weakSource) return;
                 BridgeSessionActivation activation(session);
                 const auto &generations = styleSession().geoJSONGenerations;
                 const auto current = generations.find(sourceID);
                 if (current == generations.end() || current->second != generation) return;
+                if (!data) {
+                    completion->finish(kGeoJSONInvalid);
+                    return;
+                }
                 applyStyleMutationOnOwner([weakSource, data, completion]() mutable {
                     if (auto guard = weakSource.lock(); weakSource) {
                         weakSource->as<mln::style::GeoJSONSource>()->setGeoJSONData(std::move(data));

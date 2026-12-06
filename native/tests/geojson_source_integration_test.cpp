@@ -1,3 +1,4 @@
+#include "bridge_state.hpp"
 #include "command_frame_test_support.hpp"
 #include "labels/label_export.hpp"
 
@@ -188,14 +189,22 @@ int main() {
     MAPLIBRE_TEST_CHECK(std::string(blob + label.featureIdOffset, label.featureIdLength) ==
                         std::to_string(clusterId));
 
-    // Only the latest of overlapping updates applies.
     const auto smaller = points(12);
-    MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_async(
-                            "points", smaller.c_str(), [](int status) { g_first.store(status); }) == 1);
-    MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_async(
-                            "points", data.c_str(), [](int status) { g_second.store(status); }) == 1);
-    MAPLIBRE_TEST_CHECK(awaitStatus(g_second) == 1);
-    MAPLIBRE_TEST_CHECK(awaitStatus(g_first) == 0);
+    for (const char* superseded : {data.c_str(), R"({"type":"Nope"})"}) {
+        // Accept both updates before the owner can receive either parse result.
+        bridge_runOnOwnerSync([&] {
+            MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_async(
+                                    "points", superseded, [](int status) { g_first.store(status); }) == 1);
+            MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_async(
+                                    "points", smaller.c_str(), [](int status) { g_second.store(status); }) == 1);
+        });
+        MAPLIBRE_TEST_CHECK(awaitStatus(g_second) == 1);
+        MAPLIBRE_TEST_CHECK(awaitStatus(g_first) == 0);
+    }
+    MAPLIBRE_TEST_CHECK(renderUntil([] {
+        const char* features = maplibre_style_query_rendered_features(0, 0, 512, 512, R"(["clusters"])", nullptr);
+        return features && std::strstr(features, R"("point_count":12)");
+    }));
 
     MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_async(
                             "points", R"({"type":"Nope"})", [](int status) { g_first.store(status); }) == 1);
