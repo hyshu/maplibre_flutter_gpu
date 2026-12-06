@@ -67,7 +67,8 @@ bool batchCompatible(const DrawCommand& first,
         next.subLayerIndex != first.subLayerIndex || next.vertexStride != first.vertexStride) {
         return false;
     }
-    if (nextPayload.drawableUBO.size() != firstPayload.drawableUBO.size() ||
+    if (nextPayload.depthRange != firstPayload.depthRange ||
+        nextPayload.drawableUBO.size() != firstPayload.drawableUBO.size() ||
         nextPayload.tilePropsUBO.size() != firstPayload.tilePropsUBO.size() ||
         !sameBytes(nextPayload.propsUBO, firstPayload.propsUBO)) {
         return false;
@@ -191,8 +192,6 @@ DrawCommand emitBatch(FrameData& fd,
     std::vector<uint8_t> drawables;
     std::vector<uint8_t> tileProps;
     std::vector<uint8_t> table;
-    std::vector<uint8_t> props;
-    std::optional<mln::command_export::CommandTexture> texture;
     uint32_t vertexBase = 0;
     for (const auto* member : members) {
         const CommandPayloadView view(fd.payload, *member);
@@ -204,10 +203,6 @@ DrawCommand emitBatch(FrameData& fd,
         const uint8_t* referenceBytes = reinterpret_cast<const uint8_t*>(&reference);
         table.insert(table.end(), startBytes, startBytes + sizeof(vertexBase));
         table.insert(table.end(), referenceBytes, referenceBytes + sizeof(reference));
-        if (member == members.front()) {
-            props.assign(payload.propsUBO.begin(), payload.propsUBO.end());
-            texture = payload.texture;
-        }
         vertexBase += member->vertexCount;
     }
     drawables.insert(drawables.end(), table.begin(), table.end());
@@ -222,11 +217,10 @@ DrawCommand emitBatch(FrameData& fd,
     batched.bufferVersion = 1;
     batched.flags |= kTileBatchedFlag;
 
-    DrawCommandPayload payload;
+    auto payload = CommandPayloadView(fd.payload, *members.front()).get();
     payload.drawableUBO = drawables;
-    payload.propsUBO = props;
     payload.tilePropsUBO = tileProps;
-    payload.texture = texture;
+    payload.stencil.reset();
     fd.setPayload(batched, payload);
     return batched;
 }

@@ -89,6 +89,11 @@ class DrawEntry(
   @override
   var renderTargetHeight = 0;
 
+  /// Normalized viewport bounds resolved by the native renderer.
+  double depthNear = 0;
+  double depthFar = 1;
+  double depthFar3D = 1;
+
   /// Offscreen texture resolved before recording the main map passes.
   gpu.Texture? sampledRenderTarget;
 
@@ -153,6 +158,9 @@ class DrawEntry(
     renderTargetId = 0;
     renderTargetWidth = 0;
     renderTargetHeight = 0;
+    depthNear = 0;
+    depthFar = 1;
+    depthFar3D = 1;
     sampledRenderTarget = null;
     hillshadePreparationResources = null;
     drawableUniformOffset = 0;

@@ -39,6 +39,11 @@ final class TestCommand {
       fillExtrusionFeaturesOffset = cursor;
       cursor += CommandFillExtrusionFeaturesAbi.size;
     }
+    if ((sections & CommandPayloadSections.depthRange) != 0) {
+      cursor = (cursor + 3) & ~3;
+      depthOffset = cursor;
+      cursor += CommandDepthRangeAbi.size;
+    }
     payload = Uint8List((cursor + 7) & ~7);
     payloadData = ByteData.sublistView(payload);
     payloadData
@@ -69,6 +74,7 @@ final class TestCommand {
   var renderTargetOffset = -1;
   var cameraOffset = -1;
   var fillExtrusionFeaturesOffset = -1;
+  var depthOffset = -1;
   int get drawableOffset => reader.drawableOffset;
   int get propsOffset => reader.propsOffset;
   int get tilePropsOffset => reader.tilePropsOffset;

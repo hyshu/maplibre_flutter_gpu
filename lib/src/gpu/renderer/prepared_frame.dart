@@ -97,6 +97,20 @@ final class GpuPreparedFrame {
   int get nativeGeneration => _key.nativeGeneration;
 
   final _PreparedGraphState _graphState;
+
+  /// Draws sharing the main attachment use one 3D range across all strata.
+  /// Offscreen preparation draws belong to separate render targets.
+  double get _depthFar3D {
+    for (final entry in _graphState.graph.entries) {
+      if (entry.depthFar3D != 1 &&
+          entry.shader != ShaderType.heatmap &&
+          entry.shader != ShaderType.hillshadePrepare) {
+        return entry.depthFar3D;
+      }
+    }
+    return 1;
+  }
+
   late final _offscreenPlans = _graphState.offscreenTopology.plan(
     _graphState.graph.entries,
   );

@@ -45,6 +45,11 @@ const _specs = [
   ),
   _StructSpec(
     'vendor/maplibre-native/include/mln/command_export/draw_command.hpp',
+    'CommandDepthRange',
+    'CommandDepthRangeAbi',
+  ),
+  _StructSpec(
+    'vendor/maplibre-native/include/mln/command_export/draw_command.hpp',
     'CommandRenderTarget',
     'CommandRenderTargetAbi',
   ),

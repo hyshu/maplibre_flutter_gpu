@@ -20,6 +20,8 @@ namespace {
 using namespace mln::command_export;
 using namespace maplibre_bridge::commands;
 
+constexpr CommandDepthRange fillDepth{0.875f, 0.875f, 0.75f};
+
 struct Tile {
     std::array<uint32_t, 4> vertices;
     std::array<uint16_t, 6> indices{{0, 1, 2, 1, 2, 3}};
@@ -43,12 +45,14 @@ DrawCommand addFillMatrix(FrameData& frame,
     command.bufferVersion = 1;
     command.layerIndex = layer;
     command.subLayerIndex = 0;
+    command.flags = DrawCommandFlags::DepthTest | DrawCommandFlags::DepthWrite;
     std::array<float, 20> drawable{};
     std::copy(matrix.begin(), matrix.end(), drawable.begin());
     DrawCommandPayload payload;
     payload.drawableUBO = {reinterpret_cast<const uint8_t*>(drawable.data()), sizeof(drawable)};
     payload.propsUBO = props;
     payload.stencil = CommandStencil{stencilReference, StencilModeType::ClippingTest};
+    payload.depthRange = fillDepth;
     frame.setPayload(command, payload);
     return command;
 }
@@ -116,6 +120,7 @@ int main() {
     const auto& payload = view.get();
     MAPLIBRE_TEST_CHECK(payload.drawableUBO.size() == 2 * (80 + 8));
     MAPLIBRE_TEST_CHECK(!payload.stencil.has_value());
+    MAPLIBRE_TEST_CHECK(payload.depthRange == fillDepth);
     MAPLIBRE_TEST_CHECK(payload.propsUBO.size() == 48 && payload.propsUBO[0] == 0xAB);
     float scale = 0;
     std::memcpy(&scale, payload.drawableUBO.data() + 80, sizeof(scale));

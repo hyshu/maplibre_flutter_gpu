@@ -8,6 +8,7 @@
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandPayloadHeader)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandTexture)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandStencil)
+//   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandDepthRange)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandRenderTarget)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandFillExtrusionPart)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandFillExtrusionFeatures)
@@ -67,6 +68,15 @@ abstract final class CommandStencilAbi {
   static const int size = 8;
   static const int reference = 0;
   static const int mode = 4;
+}
+
+/// Byte offsets of C++ `CommandDepthRange` (size 12).
+abstract final class CommandDepthRangeAbi {
+  CommandDepthRangeAbi._();
+  static const int size = 12;
+  static const int nearDepth = 0;
+  static const int farDepth = 4;
+  static const int far3D = 8;
 }
 
 /// Byte offsets of C++ `CommandRenderTarget` (size 12).

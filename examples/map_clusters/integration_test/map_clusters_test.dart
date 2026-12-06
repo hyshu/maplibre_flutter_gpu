@@ -14,6 +14,63 @@ import 'package:maplibre_flutter_map_clusters_example/main.dart';
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('a pitched map draws both halves of a cluster above a fill', (
+    tester,
+  ) async {
+    const size = Size(480, 360);
+    tester.view.physicalSize = size * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    final key = GlobalKey();
+    MapLibreMapController? controller;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: RepaintBoundary(
+          key: key,
+          child: MapLibreMap(
+            styleString: _pitchedCircleStyle,
+            initialCameraPosition: const CameraPosition(
+              target: LatLng(37.60, -118.84),
+              zoom: 11,
+              tilt: 55,
+            ),
+            onMapCreated: (map) => controller = map,
+          ),
+        ),
+      ),
+    );
+    await _waitFor(tester, binding, () async {
+      final clusters = await controller?.queryRenderedFeaturesInRect(
+        Offset.zero & size,
+        ['cluster'],
+      );
+
+      return clusters?.isNotEmpty ?? false;
+    });
+    await _wait(tester, binding, () => controller!.isMapIdle);
+    await tester.pump();
+    final boundary =
+        key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await _readback(tester, boundary.toImage());
+    try {
+      final pixels = (await _readback(
+        tester,
+        image.toByteData(format: ui.ImageByteFormat.rawRgba),
+      ))!;
+      for (final dy in [-12, 12]) {
+        final offset =
+            ((image.height ~/ 2 + dy) * image.width + image.width ~/ 2) * 4;
+        expect(
+          pixels.getUint8(offset + 2) - pixels.getUint8(offset),
+          greaterThan(80),
+          reason: 'The cluster fill should cover the pixel at center Y $dy.',
+        );
+      }
+    } finally {
+      image.dispose();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('clusters render, expand on tap, and follow the controls', (
     tester,
   ) async {
@@ -251,3 +308,25 @@ Future<T> _readback<T>(WidgetTester tester, Future<T> future) async {
 
   return observed;
 }
+
+const _pitchedCircleStyle = '''
+{
+  "version": 8,
+  "sources": {
+    "ground": {"type": "geojson", "data": {"type": "Polygon", "coordinates": [
+      [[-119,37.4],[-118.6,37.4],[-118.6,37.8],[-119,37.8],[-119,37.4]]
+    ]}},
+    "points": {"type": "geojson", "cluster": true, "data": {
+      "type": "FeatureCollection", "features": [
+        {"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[-118.8401,37.60]}},
+        {"type":"Feature","properties":{},"geometry":{"type":"Point","coordinates":[-118.8399,37.60]}}
+      ]
+    }}
+  },
+  "layers": [
+    {"id":"ground","type":"fill","source":"ground","paint":{"fill-color":"#bbbbbb","fill-antialias":false}},
+    {"id":"cluster","type":"circle","source":"points","filter":["has","point_count"],
+     "paint":{"circle-color":"#17679a","circle-radius":26}}
+  ]
+}
+''';

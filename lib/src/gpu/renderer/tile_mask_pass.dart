@@ -81,7 +81,7 @@ final class _TileMaskPass {
           index,
           index + 1,
           binder,
-          hasDepthStencilAttachment: false,
+          depthStencilTexture: null,
           propsAreRunConstant: false,
         );
       }
