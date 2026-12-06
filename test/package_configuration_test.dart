@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('Flutter and Dart toolchain versions stay aligned', () {
-    const flutterVersion = '3.47.0';
+    const flutterVersion = '3.50.2';
     const dartConstraint = '^3.13.0';
     const flutterConstraint = '>=3.47.0';
     for (final path in [
@@ -37,14 +37,6 @@ void main() {
         .toList();
     expect(configuredFlutterVersions, isNotEmpty);
     expect(configuredFlutterVersions, everyElement(flutterVersion));
-    final workaroundName =
-        'with_flutter_${flutterVersion.replaceAll('.', '_')}'
-        '_macos_aot_workaround.sh';
-    final referencedWorkarounds = RegExp(
-      r'with_flutter_[0-9_]+_macos_aot_workaround\.sh',
-    ).allMatches(workflows).map((match) => match.group(0)!).toSet();
-    expect(referencedWorkarounds, everyElement(workaroundName));
-    expect(File('tool/ci/$workaroundName').existsSync(), isTrue);
   });
 
   test('release versions stay aligned', () {

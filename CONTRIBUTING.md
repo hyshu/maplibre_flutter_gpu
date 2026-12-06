@@ -16,7 +16,7 @@ from all examples and logs.
 
 ## Development environment
 
-CI uses Flutter 3.47.0. The package requires Dart 3.13 or later and Flutter
+CI uses Flutter 3.50.2. The package requires Dart 3.13 or later and Flutter
 3.47.0 or later.
 
 Clone the repository with its submodules.
