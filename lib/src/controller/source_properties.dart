@@ -1,8 +1,6 @@
 /// @docImport 'maplibre_map_controller.dart';
 library;
 
-import 'dart:math' as math;
-
 /// Properties accepted by a MapLibre style source.
 ///
 /// [MapLibreMapController.addSource] passes the encoded object to MapLibre,
@@ -51,8 +49,8 @@ class const GeojsonSourceProperties({
 
   /// Highest zoom level at which points are clustered.
   ///
-  /// When null, it defaults to one less than [maxzoom], which is 17 when
-  /// [maxzoom] is also null. Points are never clustered above this zoom.
+  /// When omitted, MapLibre Native uses its default cluster zoom even if
+  /// [maxzoom] is set.
   final double? clusterMaxZoom,
 
   /// Minimum number of points that form a cluster.
@@ -71,9 +69,7 @@ class const GeojsonSourceProperties({
   /// Encodes the source, omitting null options.
   ///
   /// A null [data] encodes an empty FeatureCollection because MapLibre
-  /// requires every GeoJSON source to have data. A clustered source with
-  /// [maxzoom] but no [clusterMaxZoom] encodes the derived cluster zoom,
-  /// because MapLibre Native would otherwise keep its fixed default of 17.
+  /// requires every GeoJSON source to have data.
   @override
   Map<String, dynamic> toJson() => {
     'type': 'geojson',
@@ -84,20 +80,11 @@ class const GeojsonSourceProperties({
     'tolerance': ?tolerance,
     'cluster': ?cluster,
     'clusterRadius': ?clusterRadius,
-    'clusterMaxZoom': ?_clusterMaxZoom,
+    'clusterMaxZoom': ?clusterMaxZoom,
     'clusterMinPoints': ?clusterMinPoints,
     'clusterProperties': ?clusterProperties,
     'lineMetrics': ?lineMetrics,
   };
-
-  double? get _clusterMaxZoom {
-    final zoom = maxzoom;
-    if (clusterMaxZoom != null || cluster != true || zoom == null) {
-      return clusterMaxZoom;
-    }
-
-    return math.max(0, zoom - 1);
-  }
 
   /// A GeoJSON FeatureCollection without features.
   static const emptyFeatureCollection = <String, dynamic>{

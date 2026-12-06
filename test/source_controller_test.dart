@@ -69,13 +69,17 @@ void main() {
     );
   });
 
-  test('clusterMaxZoom defaults to one zoom below maxzoom', () {
+  test('clusterMaxZoom is independent of the source maxzoom', () {
     expect(
       const GeojsonSourceProperties(cluster: true, maxzoom: 2).toJson(),
-      containsPair('clusterMaxZoom', 1),
+      isNot(contains('clusterMaxZoom')),
     );
     expect(
-      const GeojsonSourceProperties(cluster: true, maxzoom: 0).toJson(),
+      const GeojsonSourceProperties(
+        cluster: true,
+        maxzoom: 2,
+        clusterMaxZoom: 0,
+      ).toJson(),
       containsPair('clusterMaxZoom', 0),
     );
     expect(
