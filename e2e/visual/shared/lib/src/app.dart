@@ -1,6 +1,19 @@
 part of '../visual_e2e_shared.dart';
 
 var _visualE2eProcessIdentityLogged = false;
+List<String>? _runMarkers;
+
+/// Includes the process identity and scene readiness events in the driver response.
+void reportVisualE2eRunMarkers(Map<String, dynamic> report) {
+  final markers = <String>[];
+  report['visual_run_markers'] = markers;
+  _runMarkers = markers;
+}
+
+void _logRunMarker(String marker) {
+  _runMarkers?.add(marker);
+  debugPrint(marker);
+}
 
 class VisualTestStatus {
   new _();
@@ -28,7 +41,7 @@ class VisualTestStatus {
       if (generation != _generation) return;
       _settleTimer = null;
       ready.value = true;
-      debugPrint('$visualE2eReadyPrefix|$implementation|$sceneId');
+      _logRunMarker('$visualE2eReadyPrefix|$implementation|$sceneId');
     });
   }
 }
@@ -40,7 +53,7 @@ Future<void> runVisualE2eApp({
   WidgetsFlutterBinding.ensureInitialized();
   if (!_visualE2eProcessIdentityLogged) {
     _visualE2eProcessIdentityLogged = true;
-    debugPrint(
+    _logRunMarker(
       'VISUAL_E2E_PROCESS|$implementation|$visualE2eRunToken|$pid|'
       '${visualE2eSuiteSceneIds.join(',')}',
     );

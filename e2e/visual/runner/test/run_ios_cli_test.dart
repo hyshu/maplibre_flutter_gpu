@@ -907,7 +907,7 @@ fi
 mkdir -p "$VISUAL_E2E_SCREENSHOT_DIR"
 process_token="${FAKE_FLUTTER_PROCESS_TOKEN:-$run_token}"
 process_suite="${FAKE_FLUTTER_PROCESS_SCENES:-$suite}"
-echo "VISUAL_E2E_PROCESS|$fixture|$process_token|$$|$process_suite"
+echo "VISUAL_E2E_PROCESS|$fixture|$process_token|$$|$process_suite" >"$VISUAL_E2E_SCREENSHOT_DIR/markers.log"
 failed_scene=""
 for scene in "${scenes[@]}"; do
   counter="$FAKE_FLUTTER_STATE/$fixture-$scene.count"
@@ -917,7 +917,7 @@ for scene in "${scenes[@]}"; do
   fi
   printf '%s' "$attempt" >"$counter"
   echo "flutter-drive $fixture:$scene:$attempt"
-  echo "VISUAL_E2E_READY|$fixture|$scene"
+  echo "VISUAL_E2E_READY|$fixture|$scene" >>"$VISUAL_E2E_SCREENSHOT_DIR/markers.log"
   printf '%s' "$$" >"$FAKE_FLUTTER_STATE/$fixture-$scene.drive.pid"
 
   screenshot="$VISUAL_E2E_SCREENSHOT_DIR/$capture_name.png"
