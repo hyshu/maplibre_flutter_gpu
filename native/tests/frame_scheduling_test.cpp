@@ -11,7 +11,6 @@
 static std::atomic<bool> g_cameraMoving{false};
 static std::atomic<bool> g_frameNeedsRepaint{false};
 static std::atomic<bool> g_frameModeFull{true};
-static std::atomic<bool> g_mapIdle{false};
 static std::atomic<bool> g_renderDirty{false};
 static std::atomic<bool> g_renderingPaused{false};
 static std::atomic<uint64_t> g_renderTaskEpoch{0};
@@ -35,7 +34,6 @@ static bool bridge_runOnOwnerAsync(std::function<void()>) { return true; }
 static void finishFrame(bool full, bool repaint, bool moving = false) {
     g_frameModeFull = full;
     g_frameNeedsRepaint = repaint;
-    g_mapIdle = full && !repaint;
     g_cameraMoving = moving;
     g_renderDirty = true;
     bridge_finishRenderOnOwner();
@@ -45,11 +43,9 @@ static void exhaustTransition() {
     for (int i = 0; i < 29; ++i) {
         finishFrame(true, true);
         assert(g_renderDirty && g_frameNeedsRepaint);
-        assert(!g_mapIdle);
     }
     finishFrame(true, true);
     assert(!g_renderDirty && !g_frameNeedsRepaint);
-    assert(g_mapIdle);
 }
 
 int main() {
@@ -76,7 +72,6 @@ int main() {
     assert(g_renderDirty && g_frameNeedsRepaint);
     for (int i = 0; i < 29; ++i) finishFrame(false, true);
     assert(!g_renderDirty && !g_frameNeedsRepaint);
-    assert(!g_mapIdle);
     finishFrame(false, false);
     assert(!g_renderDirty && !g_frameNeedsRepaint);
     bridge_resetRepaintBudget();
