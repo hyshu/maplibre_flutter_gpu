@@ -75,7 +75,7 @@ class MapRenderFreezeController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _surface?._clearImage();
+    _surface?._disposeImages();
     _surface = null;
     super.dispose();
   }
@@ -125,6 +125,7 @@ class _RenderMapFreeze extends RenderProxyBox {
 
   MapRenderFreezeController? _controller;
   ui.Image? _image;
+  final _revealedImages = <ui.Image>{};
   final _replacementLayer = LayerHandle<OpacityLayer>();
   var _paused = false;
   var _paintedSize = Size.zero;
@@ -172,18 +173,28 @@ class _RenderMapFreeze extends RenderProxyBox {
   }
 
   void reveal() {
-    if (_paused || _image == null) return;
-    _clearImage();
+    final image = _image;
+    if (_paused || image == null) return;
+    _image = null;
+    _replacementLayer.layer = null;
+    final revealed = _revealedImages;
+    revealed.add(image);
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (revealed.remove(image)) image.dispose();
+    });
+    SchedulerBinding.instance.ensureVisualUpdate();
     markNeedsPaint();
   }
 
-  void _clearImage() {
-    final image = _image;
+  void _disposeImages() {
+    // The engine can detach before a pending post-frame callback runs.
+    _image?.dispose();
     _image = null;
     _replacementLayer.layer = null;
-    if (image == null) return;
-    SchedulerBinding.instance.addPostFrameCallback((_) => image.dispose());
-    SchedulerBinding.instance.ensureVisualUpdate();
+    for (final image in _revealedImages) {
+      image.dispose();
+    }
+    _revealedImages.clear();
   }
 
   @override
@@ -231,7 +242,7 @@ class _RenderMapFreeze extends RenderProxyBox {
 
   @override
   void dispose() {
-    _clearImage();
+    _disposeImages();
     if (identical(_controller?._surface, this)) _controller?._surface = null;
     super.dispose();
   }

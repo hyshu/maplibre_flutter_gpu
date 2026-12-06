@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -22,6 +23,37 @@ ui.Image _solidImage(Color color) {
 }
 
 void main() {
+  test(
+    'dispose releases render targets while a native pause is pending',
+    () async {
+      final pause = Completer<void>();
+      final targets = MapGpuResourcePool();
+      final image = _solidImage(const Color(0xff123456));
+      final slot = targets.acquire(
+        0,
+        minimumLayerIndex: null,
+        maximumLayerIndex: null,
+        clearToTransparent: false,
+      );
+      slot.images.add(image);
+      final disposed = <String>[];
+
+      disposeMapRenderResources(
+        nativePauseBarrier: pause.future,
+        destroyBridge: () => disposed.add('bridge'),
+        disposeRenderer: () => disposed.add('renderer'),
+        targets: targets,
+      );
+      expect(image.debugDisposed, isTrue);
+      expect(targets.length, 0);
+      expect(disposed, ['renderer']);
+
+      pause.complete();
+      await pause.future;
+      expect(disposed, ['renderer', 'bridge']);
+    },
+  );
+
   testWidgets(
     'uniform repaint replays a stationary map without GPU callbacks',
     (tester) async {

@@ -103,20 +103,14 @@ void main() {
       map.indexOf('void dispose() {'),
       map.indexOf('\n  }', map.indexOf('void dispose() {')),
     );
-    expect(
-      dispose.indexOf('_pendingFrameSnapshot?.release();'),
-      lessThan(dispose.indexOf('bridge?.destroy();')),
-    );
+    final release = dispose.indexOf('_pendingFrameSnapshot?.release();');
+    expect(release, greaterThanOrEqualTo(0));
+    expect(dispose.indexOf('disposeMapRenderResources('), greaterThan(release));
     expect(
       dispose,
       contains('final nativePauseBarrier = _renderPause.dispose();'),
     );
-    expect(
-      dispose,
-      matches(
-        r'nativePauseBarrier\s*\.then\(\(_\) => disposeNativeResources\(\)\)',
-      ),
-    );
+    expect(dispose, contains('nativePauseBarrier: nativePauseBarrier,'));
   });
 
   test('lease becomes inactive before native release can fail', () {

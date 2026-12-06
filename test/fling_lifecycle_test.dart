@@ -59,13 +59,13 @@ void main() {
     expect(disposeStart, greaterThanOrEqualTo(0));
     expect(disposeEnd, greaterThan(disposeStart));
     final dispose = source.substring(disposeStart, disposeEnd);
-    // The ticker can fire once more between these two lines. Releasing it
-    // first is what stops a fling tick from reaching a destroyed bridge.
-    expect(dispose, contains('_gestures.dispose()'));
+    final stopGestures = dispose.indexOf('_gestures.dispose()');
+    expect(stopGestures, greaterThanOrEqualTo(0));
     expect(
-      dispose.indexOf('_gestures.dispose()'),
-      lessThan(dispose.indexOf('bridge?.destroy()')),
+      dispose.indexOf('disposeMapRenderResources('),
+      greaterThan(stopGestures),
     );
+    expect(dispose, contains('destroyBridge: bridge?.destroy,'));
   });
 
   test('pan and fling consume native placement snapshots through render', () {

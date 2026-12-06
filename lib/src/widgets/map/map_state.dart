@@ -305,38 +305,12 @@ class _MapLibreMapState extends State<MapLibreMap>
     final renderer = _gpuRenderer;
     _hasBridge = false;
     _gpuRenderer = null;
-    void disposeNativeResources() {
-      try {
-        bridge?.destroy();
-      } finally {
-        try {
-          renderer?.dispose();
-        } finally {
-          _gpuStratumResources.dispose();
-        }
-      }
-    }
-
-    if (nativePauseBarrier == null) {
-      disposeNativeResources();
-    } else {
-      unawaited(
-        nativePauseBarrier
-            .then((_) => disposeNativeResources())
-            .catchError(
-              (Object error, StackTrace stackTrace) => FlutterError.reportError(
-                FlutterErrorDetails(
-                  exception: error,
-                  stack: stackTrace,
-                  library: 'maplibre_flutter_gpu',
-                  context: ErrorDescription(
-                    'while disposing native map resources',
-                  ),
-                ),
-              ),
-            ),
-      );
-    }
+    disposeMapRenderResources(
+      nativePauseBarrier: nativePauseBarrier,
+      destroyBridge: bridge?.destroy,
+      disposeRenderer: renderer?.dispose,
+      targets: _gpuStratumResources,
+    );
     _gpuFrame.dispose();
     _frameState.dispose();
     _userLocationProjection.dispose();
