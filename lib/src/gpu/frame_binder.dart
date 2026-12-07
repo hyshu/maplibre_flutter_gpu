@@ -37,7 +37,7 @@ class FrameBinder({
   ResolvedPipeline depthPipelineFor(DrawEntry entry) =>
       entry.customDepthPipeline ?? _pipelines[entry.depthPipelineKey!];
 
-  /// Binds uniforms that are identical for every draw in a pipeline run.
+  /// Binds resources that are identical for every draw in a pipeline run.
   void bindRunConstants(
     gpu.RenderPass pass,
     ResolvedPipeline pipeline,
@@ -54,6 +54,12 @@ class FrameBinder({
       pass.bindUniform(vertexGlobal, views.global);
     }
     if (bindProps) _bindProps(pass, pipeline, views);
+
+    final mask = tileMask;
+    final maskSlot = pipeline.fragmentTileMask;
+    if (mask != null && maskSlot != null) {
+      pass.bindTexture(maskSlot, mask, sampler: _tileMaskSampler);
+    }
   }
 
   /// Binds the per-entry uniforms and texture available to [pipeline].
@@ -116,11 +122,6 @@ class FrameBinder({
       pass.bindUniform(vertexBatch, batch);
       final fragmentBatch = pipeline.fragmentBatch;
       if (fragmentBatch != null) pass.bindUniform(fragmentBatch, batch);
-      final mask = tileMask;
-      final maskSlot = pipeline.fragmentTileMask;
-      if (mask != null && maskSlot != null) {
-        pass.bindTexture(maskSlot, mask, sampler: _tileMaskSampler);
-      }
     }
   }
 
