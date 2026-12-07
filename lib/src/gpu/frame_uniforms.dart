@@ -163,6 +163,14 @@ final class GpuFrameUniforms {
         textureWidth: commandTexture?.width ?? 0,
         textureHeight: commandTexture?.height ?? 0,
       );
+      final slice = entry.rasterArraySlice;
+      if (slice != null) {
+        uniformData.setFloat32(
+          entry.propsUniformOffset + RendererUboAbi.rasterArraySliceOffset,
+          slice.toDouble(),
+          Endian.little,
+        );
+      }
     }
     return uniformData;
   }

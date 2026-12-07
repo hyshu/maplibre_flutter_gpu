@@ -17,6 +17,9 @@ class GpuBufferEntry(
 }) {
   var _pooledAllocation = pooledAllocation;
 
+  /// Whether the buffer contains the standard raster tile vertices or indices.
+  bool isRasterTileQuad = false;
+
   /// Frame in which this entry was most recently requested.
   var lastUsed = 0;
 
@@ -44,9 +47,12 @@ class GpuTextureEntry(
   /// The cached GPU texture.
   final gpu.Texture texture,
 
-  /// Number of source bytes represented by [texture].
-  final int lengthInBytes,
-) {
+  /// Bytes charged to the cache when this entry represents an allocation.
+  final int lengthInBytes, {
+
+  /// Layer of a sampled array. A standalone texture has no layer index.
+  final int? arraySlice,
+}) {
   /// Frame in which this entry was most recently requested.
   var lastUsed = 0;
 }

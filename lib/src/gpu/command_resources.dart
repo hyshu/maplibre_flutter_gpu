@@ -24,6 +24,12 @@ GpuBufferEntry _uploadBuffer(Uint8List bytes) => .new(
   bytes.lengthInBytes,
 );
 
+// A standard raster vertex repeats the tile corner as its texture coordinates.
+const _tileCorners = [(0, 0), (8192, 0), (0, 8192), (8192, 8192)];
+final _rasterQuadVertices = [
+  for (final (x, y) in _tileCorners) ...[x, y, x, y],
+];
+
 /// Resolves native geometry and pixels into frame-owned or cached GPU resources.
 ///
 /// Native data is borrowed only while each call uploads its contents.
@@ -33,6 +39,7 @@ final class GpuCommandResources {
     : _resourceCache = resourceCache;
 
   final GpuResourceCache _resourceCache;
+  late final _supportsTextureArrays = gpu.gpuContext.doesSupportTextureArrays;
 
   /// Returns cached geometry or uploads it using the shader's GPU layout.
   GpuBufferEntry cachedVertexBuffer(
@@ -79,6 +86,12 @@ final class GpuCommandResources {
         return entry;
       },
     );
+    if (shader == ShaderType.raster && vertexCount == 4 && sourceStride == 8) {
+      uploaded.isRasterTileQuad = listEquals(
+        _nativeBytes(dataAddress, 32).buffer.asInt16List(0, 16),
+        _rasterQuadVertices,
+      );
+    }
     _resourceCache.storeVertexBuffer(cacheKey, uploaded);
 
     return uploaded;
@@ -109,6 +122,12 @@ final class GpuCommandResources {
       micros: uploadStopwatch.elapsedMicroseconds,
       bytes: bytes.lengthInBytes,
     );
+    if (shader == ShaderType.raster && indexCount == 6) {
+      cached.isRasterTileQuad = listEquals(
+        bytes.buffer.asUint16List(bytes.offsetInBytes, 6),
+        const [0, 1, 2, 1, 2, 3],
+      );
+    }
     _resourceCache.storeIndexBuffer(cacheKey, cached);
 
     return cached;
@@ -168,14 +187,15 @@ final class GpuCommandResources {
   /// Gets or creates a GPU texture for exported native pixel data.
   ///
   /// One-channel data uploads as R8. Four-channel data uploads as RGBA8.
-  gpu.Texture? textureForCommand(
+  GpuTextureEntry? textureForCommand(
     int textureId,
     int textureVersion,
     int dataAddress,
     int width,
     int height,
-    int channels,
-  ) {
+    int channels, {
+    required bool rasterQuad,
+  }) {
     if (dataAddress == 0 ||
         width <= 0 ||
         height <= 0 ||
@@ -183,8 +203,21 @@ final class GpuCommandResources {
       return null;
     }
     final cacheKey = (textureId: textureId, textureVersion: textureVersion);
+    if (rasterQuad && channels == 4 && _supportsTextureArrays) {
+      try {
+        final tile = _resourceCache.rasterTexture(
+          cacheKey,
+          width: width,
+          height: height,
+          pixels: () => _nativeBytes(dataAddress, width * height * channels),
+        );
+        if (tile != null) return tile;
+      } on Exception catch (error) {
+        debugPrint('[GpuRenderer] raster texture array upload failed: $error');
+      }
+    }
     final cached = _resourceCache.texture(cacheKey);
-    if (cached != null) return cached.texture;
+    if (cached != null) return cached;
     try {
       final uploadStopwatch = Stopwatch()..start();
       final texture = gpu.gpuContext.createTexture(
@@ -205,9 +238,10 @@ final class GpuCommandResources {
         micros: uploadStopwatch.elapsedMicroseconds,
         bytes: byteLength,
       );
-      _resourceCache.storeTexture(cacheKey, .new(texture, byteLength));
+      final entry = GpuTextureEntry(texture, byteLength);
+      _resourceCache.storeTexture(cacheKey, entry);
 
-      return texture;
+      return entry;
     } catch (e) {
       debugPrint(
         '[GpuRenderer] texture upload failed '

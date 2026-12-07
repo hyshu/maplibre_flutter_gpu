@@ -45,6 +45,9 @@ abstract final class RendererUboAbi {
   static const hillshadePrepareTilePropsBytes = 32;
   static const rasterDrawableBytes = 64;
   static const rasterPropsBytes = 64;
+
+  /// The last padding float in RasterEvaluatedPropsUBO stores the array layer.
+  static const rasterArraySliceOffset = 60;
   static const clippingMaskDrawableBytes = 64;
 
   /// The clip reference a clipping mask writes into the tile mask texture.

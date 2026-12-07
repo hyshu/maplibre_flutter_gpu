@@ -2,6 +2,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import '../frame/gpu_state.dart';
 import '../frame/pipeline_key.dart';
+import '../frame/ubo_abi.dart';
 import 'draw_entry.dart';
 import 'pipeline_registry.dart';
 
@@ -123,6 +124,44 @@ class FrameBinder({
       final fragmentBatch = pipeline.fragmentBatch;
       if (fragmentBatch != null) pass.bindUniform(fragmentBatch, batch);
     }
+  }
+
+  /// Draws consecutive tiles that share geometry, render state and an array page.
+  void drawRasterInstances(
+    gpu.RenderPass pass,
+    DrawEntry first,
+    DrawEntry last,
+    int count,
+  ) {
+    final propsOffset = first.propsUniformOffset - first.drawableUniformOffset;
+    final pipeline = _pipelines.rasterArrayPipeline(propsOffset);
+    final props = first
+        .uniformViews(
+          _uniformBuffer,
+          _mapGlobalOffset,
+          cache: _cacheUniformViews,
+        )
+        .props;
+    final instances = gpu.BufferView(
+      _uniformBuffer,
+      offsetInBytes: first.drawableUniformOffset,
+      lengthInBytes:
+          last.propsUniformOffset +
+          RendererUboAbi.rasterPropsBytes -
+          first.drawableUniformOffset,
+    );
+    pass.bindPipeline(pipeline.pipeline);
+    pass.bindUniform(pipeline.vertexProps, props);
+    pass.bindUniform(pipeline.fragmentProps, props);
+    pass.bindTexture(
+      pipeline.image,
+      first.texture!,
+      sampler: samplerOptionsFor(first.shader, first.textureFilter),
+    );
+    pass.bindVertexBuffer(first.vertexBuffer!.view);
+    pass.bindVertexBuffer(instances, slot: 1);
+    pass.bindIndexBuffer(first.indexBuffer!.view, first.indexType);
+    pass.drawIndexed(first.indexCount, instanceCount: count);
   }
 
   static void _bindProps(

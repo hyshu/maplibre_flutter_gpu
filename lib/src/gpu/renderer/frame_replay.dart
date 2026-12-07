@@ -400,12 +400,17 @@ final class _GpuFrameReplay {
   ) {
     if (end - start < 2) return true;
     final first = entries[start];
-    final length = first.propsUniformLength;
+    final propsLength = first.propsUniformLength;
+    final length =
+        first.shader == ShaderType.raster &&
+            propsLength == RendererUboAbi.rasterPropsBytes
+        ? RendererUboAbi.rasterArraySliceOffset
+        : propsLength;
     if (length == 0) return true;
     final firstOffset = first.propsUniformOffset;
     for (var index = start + 1; index < end; index++) {
       final entry = entries[index];
-      if (entry.propsUniformLength != length) return false;
+      if (entry.propsUniformLength != propsLength) return false;
       final offset = entry.propsUniformOffset;
       var byte = 0;
       for (; byte + 8 <= length; byte += 8) {

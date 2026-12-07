@@ -58,7 +58,7 @@ Web is not supported because Flutter GPU is unavailable there.
 
 ## Getting started
 
-Flutter 3.47.0 or later is required.
+Flutter 3.50.0 or later is required.
 
 Add MapLibre Flutter GPU to your project with this command.
 

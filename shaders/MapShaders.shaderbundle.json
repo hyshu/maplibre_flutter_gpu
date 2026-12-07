@@ -394,5 +394,13 @@
   "FillExtrusionMeshDDCustomVertex": {
     "type": "vertex",
     "file": "fill_extrusion_mesh_dd_custom.vert"
+  },
+  "RasterArrayVertex": {
+    "type": "vertex",
+    "file": "raster_array.vert"
+  },
+  "RasterArrayFragment": {
+    "type": "fragment",
+    "file": "raster_array.frag"
   }
 }

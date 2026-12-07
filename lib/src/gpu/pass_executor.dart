@@ -237,6 +237,7 @@ class FramePassExecutor {
     final material = pipeline.fillExtrusionMaterial;
     material?.bind(pass);
     var drawCount = 0;
+    var samplingArray = false;
     double? previousNear;
     double? previousFar;
     for (var index = start; index < end; index += 1) {
@@ -257,6 +258,33 @@ class FramePassExecutor {
       }
       if (stencilMode != StencilModeType.disabled) {
         pass.setStencilReference(entry.stencilReference & 0xff);
+      }
+      if (entry.rasterArraySlice != null && entry.sampledRenderTarget == null) {
+        final next = propsAreRunConstant
+            ? rasterInstanceEnd(entries, index, end, stencilMode: stencilMode)
+            : index + 1;
+        if (!samplingArray) pass.clearBindings();
+        binder.drawRasterInstances(
+          pass,
+          entry,
+          entries[next - 1],
+          next - index,
+        );
+        samplingArray = true;
+        index = next - 1;
+        drawCount++;
+        continue;
+      }
+      if (samplingArray) {
+        pass.clearBindings();
+        pass.bindPipeline(pipeline.pipeline);
+        binder.bindRunConstants(
+          pass,
+          pipeline,
+          entry,
+          bindProps: propsAreRunConstant,
+        );
+        samplingArray = false;
       }
       if (material == null && !pipeline.fillExtrusionMesh) {
         pass.bindVertexBuffer(entry.vertexBuffer!.view);
@@ -338,4 +366,46 @@ class FramePassExecutor {
         DrawModeType.points => .point,
         _ => .triangle,
       };
+}
+
+/// Returns the end of an ordered group that can share one raster tile mesh.
+///
+/// Drawables and paint blocks each occupy one aligned region in the instance
+/// stream. Entries with different geometry or viewport state draw separately.
+int rasterInstanceEnd(
+  List<DrawEntry> entries,
+  int start,
+  int end, {
+  required int stencilMode,
+}) {
+  final first = entries[start];
+  var next = start + 1;
+  if (first.vertexBuffer?.isRasterTileQuad != true ||
+      first.indexBuffer?.isRasterTileQuad != true) {
+    return next;
+  }
+  final propsOffset = first.propsUniformOffset - first.drawableUniformOffset;
+  final stride = propsOffset * 2;
+  while (next < end) {
+    final entry = entries[next];
+    if (entry.rasterArraySlice == null ||
+        entry.sampledRenderTarget != null ||
+        !identical(first.texture, entry.texture) ||
+        entry.vertexBuffer?.isRasterTileQuad != true ||
+        entry.indexBuffer?.isRasterTileQuad != true ||
+        entry.drawableUniformOffset !=
+            first.drawableUniformOffset + (next - start) * stride ||
+        entry.propsUniformOffset != entry.drawableUniformOffset + propsOffset ||
+        entry.layer != first.layer ||
+        entry.drawMode != first.drawMode ||
+        entry.textureFilter != first.textureFilter ||
+        entry.depthNear != first.depthNear ||
+        entry.depthFar != first.depthFar ||
+        (stencilMode != StencilModeType.disabled &&
+            entry.stencilReference != first.stencilReference)) {
+      break;
+    }
+    next++;
+  }
+  return next;
 }

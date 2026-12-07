@@ -19,7 +19,7 @@ platforms:
 
 environment:
   sdk: ^3.13.0
-  flutter: '>=3.47.0'
+  flutter: '>=3.50.0'
 
 dependencies:
   archive: ^4.0.7
