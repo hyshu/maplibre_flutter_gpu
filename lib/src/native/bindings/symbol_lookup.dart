@@ -168,6 +168,31 @@ extension _MaplibreBridgeSymbolLookup on MaplibreBridge {
         'maplibre_style_remove_layer',
       );
     });
+    _symbols.lookUpGroup('runtime sources and feature queries', () {
+      _styleAddSource = _lib.lookupFunction<StyleAddSourceN, StyleAddSourceD>(
+        'maplibre_style_add_source',
+      );
+      _styleRemoveSource = _lib.lookupFunction<StyleSourceIdN, StyleSourceIdD>(
+        'maplibre_style_remove_source',
+      );
+      _styleSetGeoJson = _lib
+          .lookupFunction<StyleSetGeoJsonN, StyleSetGeoJsonD>(
+            'maplibre_style_set_geojson_async',
+          );
+      _styleQueryRenderedFeatures = _lib
+          .lookupFunction<
+            StyleQueryRenderedFeaturesN,
+            StyleQueryRenderedFeaturesD
+          >('maplibre_style_query_rendered_features');
+      _styleQuerySourceFeatures = _lib
+          .lookupFunction<StyleQuerySourceFeaturesN, StyleQuerySourceFeaturesD>(
+            'maplibre_style_query_source_features',
+          );
+      _styleQueryCluster = _lib
+          .lookupFunction<StyleQueryClusterN, StyleQueryClusterD>(
+            'maplibre_style_query_cluster',
+          );
+    });
     _symbols.lookUpGroup(
       'resolved style attributions',
       () => _styleGetSourceAttributions = _lib

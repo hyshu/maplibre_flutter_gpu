@@ -20,7 +20,7 @@ final class _GpuCommandEntryDecoder {
       final offset = entry.commandOffset;
       if (!payload.read(commandData, offset)) return false;
       entry.stencilReference = payload.stencilReference;
-      _readRenderTarget(entry, payload);
+      _readPassState(entry, payload);
       if (entry.stencilMode == StencilModeType.clear ||
           entry.shader == ShaderType.renderTarget) {
         continue;
@@ -230,7 +230,7 @@ final class _GpuCommandEntryDecoder {
         stencilMode,
         subLayerIndex,
       );
-      _readRenderTarget(entry, payload);
+      _readPassState(entry, payload);
 
       return entry;
     }
@@ -330,7 +330,7 @@ final class _GpuCommandEntryDecoder {
       subLayerIndex,
     );
     entry.batchMemberCount = batchMembers;
-    _readRenderTarget(entry, payload);
+    _readPassState(entry, payload);
     _readHillshadePreparation(entry, commandData, payload);
 
     return entry;
@@ -352,7 +352,10 @@ final class _GpuCommandEntryDecoder {
     );
   }
 
-  void _readRenderTarget(DrawEntry entry, CommandPayloadReader payload) => entry
+  void _readPassState(DrawEntry entry, CommandPayloadReader payload) => entry
+    ..depthNear = payload.depthNear
+    ..depthFar = payload.depthFar
+    ..depthFar3D = payload.depthFar3D
     ..renderTargetId = payload.renderTargetId
     ..renderTargetWidth = payload.renderTargetWidth
     ..renderTargetHeight = payload.renderTargetHeight

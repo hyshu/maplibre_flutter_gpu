@@ -55,6 +55,7 @@ static void aliasingAndPublication() {
     data.stencil = CommandStencil{4, StencilModeType::ClippingTest};
     data.renderTarget = CommandRenderTarget{17, 128, 128};
     data.cameraDistance = 1024.5f;
+    data.depthRange = CommandDepthRange{0.75f, 0.75f, 0.625f};
     CommandFillExtrusionFeatures features;
     features.metadataId = uint64_t{1} << 40;
     data.fillExtrusionFeatures = features;
@@ -77,6 +78,7 @@ static void aliasingAndPublication() {
     assert(cloned.get().stencil->reference == 8 && retained.get().stencil->reference == 4);
     assert(cloned.get().renderTarget->id == 17);
     assert(cloned.get().cameraDistance == 1024.5f);
+    assert(cloned.get().depthRange == data.depthRange);
     assert(cloned.get().fillExtrusionFeatures->metadataId == uint64_t{1} << 40);
 
     FrameData snapshot;

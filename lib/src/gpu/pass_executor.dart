@@ -30,6 +30,7 @@ const submitEachRenderPass = bool.fromEnvironment(
 ///
 /// Methods append work to caller-provided command buffers without submitting.
 class FramePassExecutor {
+  final _viewport = gpu.Viewport();
   SingleRenderPassRecorder? _singlePassRecorder;
   gpu.ColorAttachment? _colorOnlyAttachment;
   gpu.RenderTarget? _colorOnlyTarget;
@@ -185,6 +186,20 @@ class FramePassExecutor {
     return pass;
   }
 
+  /// Maps clip depth to the target after primitive clipping.
+  void setDepthRange(
+    gpu.RenderPass pass,
+    gpu.Texture target,
+    double near,
+    double far,
+  ) {
+    _viewport.width = target.width;
+    _viewport.height = target.height;
+    _viewport.depthRange.zNear = near;
+    _viewport.depthRange.zFar = far;
+    pass.setViewport(_viewport);
+  }
+
   /// Draws entries in the half-open range from [start] to [end].
   ///
   /// Returns the number of recorded draws.
@@ -195,7 +210,7 @@ class FramePassExecutor {
     int start,
     int end,
     FrameBinder binder, {
-    required bool hasDepthStencilAttachment,
+    required gpu.Texture? depthStencilTexture,
     required bool propsAreRunConstant,
     bool setPrimitive = false,
     bool depthTest = false,
@@ -206,7 +221,7 @@ class FramePassExecutor {
     // run boundary. Flutter GPU snapshots them when a draw command is appended.
     pass.clearBindings();
     pass.setDepthCompareOperation(
-      depthTest && hasDepthStencilAttachment ? .lessEqual : .always,
+      depthTest && depthStencilTexture != null ? .lessEqual : .always,
     );
     pass.setStencilConfig(stencilConfigFor(stencilMode));
     pass.setCullMode(cullBackFaces ? .backFace : .none);
@@ -222,8 +237,21 @@ class FramePassExecutor {
     final material = pipeline.fillExtrusionMaterial;
     material?.bind(pass);
     var drawCount = 0;
+    double? previousNear;
+    double? previousFar;
     for (var index = start; index < end; index += 1) {
       final entry = entries[index];
+      if (depthStencilTexture != null &&
+          (entry.depthNear != previousNear || entry.depthFar != previousFar)) {
+        setDepthRange(
+          pass,
+          depthStencilTexture,
+          entry.depthNear,
+          entry.depthFar,
+        );
+        previousNear = entry.depthNear;
+        previousFar = entry.depthFar;
+      }
       if (setPrimitive) {
         pass.setPrimitiveType(_primitiveTypeFor(entry.drawMode));
       }

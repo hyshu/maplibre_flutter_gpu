@@ -438,6 +438,67 @@ typedef StyleLayerJsonD = int Function(
 );
 typedef StyleLayerIdN = Int32 Function(Pointer<Utf8> layerId);
 typedef StyleLayerIdD = int Function(Pointer<Utf8> layerId);
+typedef StyleAddSourceN = Int32 Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Utf8> sourceJson,
+);
+typedef StyleAddSourceD = int Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Utf8> sourceJson,
+);
+typedef StyleSourceIdN = Int32 Function(Pointer<Utf8> sourceId);
+typedef StyleSourceIdD = int Function(Pointer<Utf8> sourceId);
+typedef GeoJsonCompletionN = Void Function(Int32 status);
+typedef StyleSetGeoJsonN = Int32 Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Utf8> geojson,
+  Pointer<NativeFunction<GeoJsonCompletionN>> callback,
+);
+typedef StyleSetGeoJsonD = int Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Utf8> geojson,
+  Pointer<NativeFunction<GeoJsonCompletionN>> callback,
+);
+typedef StyleQueryRenderedFeaturesN = Pointer<Utf8> Function(
+  Double left,
+  Double top,
+  Double right,
+  Double bottom,
+  Pointer<Utf8> layerIdsJson,
+  Pointer<Utf8> filterJson,
+);
+typedef StyleQueryRenderedFeaturesD = Pointer<Utf8> Function(
+  double left,
+  double top,
+  double right,
+  double bottom,
+  Pointer<Utf8> layerIdsJson,
+  Pointer<Utf8> filterJson,
+);
+typedef StyleQuerySourceFeaturesN = Pointer<Utf8> Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Utf8> sourceLayersJson,
+  Pointer<Utf8> filterJson,
+);
+typedef StyleQuerySourceFeaturesD = Pointer<Utf8> Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Utf8> sourceLayersJson,
+  Pointer<Utf8> filterJson,
+);
+typedef StyleQueryClusterN = Pointer<Utf8> Function(
+  Pointer<Utf8> sourceId,
+  Uint64 clusterId,
+  Int32 query,
+  Uint32 limit,
+  Uint32 offset,
+);
+typedef StyleQueryClusterD = Pointer<Utf8> Function(
+  Pointer<Utf8> sourceId,
+  int clusterId,
+  int query,
+  int limit,
+  int offset,
+);
 
 typedef LatLonToScreenN = Void Function(
   Double lat,

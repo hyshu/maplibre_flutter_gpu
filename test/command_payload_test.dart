@@ -142,6 +142,20 @@ void main() {
           expect(reader.hasFillExtrusionFeatures, isFalse);
           expect(reader.fillExtrusionMetadataId, 0);
         }
+        if (command.depthOffset >= 0) {
+          final offset = command.depthOffset;
+          command.payloadData
+            ..setFloat32(offset + CommandDepthRangeAbi.nearDepth, .75, .little)
+            ..setFloat32(offset + CommandDepthRangeAbi.farDepth, .75, .little)
+            ..setFloat32(offset + CommandDepthRangeAbi.far3D, .625, .little);
+          expect(reader.depthNear, .75);
+          expect(reader.depthFar, .75);
+          expect(reader.depthFar3D, .625);
+        } else {
+          expect(reader.depthNear, 0);
+          expect(reader.depthFar, 1);
+          expect(reader.depthFar3D, 1);
+        }
         expect(reader.matrixM00, 0);
         expect(reader.matrixM11, 0);
         expect(reader.read(command.data, 0), isTrue);
@@ -241,7 +255,7 @@ void main() {
       ),
       (c) => c.payloadData.setUint16(
         CommandPayloadHeaderAbi.sections,
-        32,
+        CommandPayloadSections.all + 1,
         .little,
       ),
       (c) => c.payloadData.setUint16(

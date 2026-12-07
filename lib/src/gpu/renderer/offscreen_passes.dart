@@ -107,7 +107,7 @@ final class _OffscreenPasses {
             start,
             end,
             frame.binder!,
-            hasDepthStencilAttachment: false,
+            depthStencilTexture: null,
             propsAreRunConstant: false,
           );
           start = end;

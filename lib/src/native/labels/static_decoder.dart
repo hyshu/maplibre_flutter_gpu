@@ -116,6 +116,21 @@ List<DecodedLabelStatic> decodeLabelStaticExports({
                 Endian.little,
               ),
             ),
+            featureId: _featureId(
+              blob,
+              data.getUint32(
+                offset + LabelStaticExportAbi.featureIdOffset,
+                Endian.little,
+              ),
+              data.getUint32(
+                offset + LabelStaticExportAbi.featureIdLength,
+                Endian.little,
+              ),
+              data.getUint32(
+                offset + LabelStaticExportAbi.styleFlags,
+                Endian.little,
+              ),
+            ),
           ),
         ),
       );
@@ -160,6 +175,7 @@ List<DecodedLabelStatic> decodeLabelStaticScalarExports({
             visualText: cached.visualText,
             layer: cached.layer,
             icon: cached.icon,
+            featureId: cached.featureId,
           ),
         ),
       );
@@ -182,6 +198,7 @@ LabelData _decodeStaticScalars(
   required String visualText,
   required String layer,
   required String icon,
+  required Object? featureId,
 }) {
   final styleFlags = data.getUint32(
     offset + LabelStaticExportAbi.styleFlags,
@@ -312,5 +329,6 @@ LabelData _decodeStaticScalars(
     ),
     renderOrder: 0,
     icon: icon,
+    featureId: featureId,
   );
 }

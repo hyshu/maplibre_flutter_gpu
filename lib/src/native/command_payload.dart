@@ -10,8 +10,14 @@ abstract final class CommandPayloadSections {
   static const renderTarget = 4;
   static const camera = 8;
   static const fillExtrusionFeatures = 16;
+  static const depthRange = 32;
   static const all =
-      texture | stencil | renderTarget | camera | fillExtrusionFeatures;
+      texture |
+      stencil |
+      renderTarget |
+      camera |
+      fillExtrusionFeatures |
+      depthRange;
 }
 
 /// Reuses a checked cursor over one frame's borrowed command payload arena.
@@ -35,6 +41,7 @@ final class CommandPayloadReader {
   var _renderTargetOffset = -1;
   var _cameraOffset = -1;
   var _fillExtrusionFeaturesOffset = -1;
+  var _depthRangeOffset = -1;
 
   /// Selects a command after validating every block against its payload range.
   ///
@@ -52,6 +59,7 @@ final class CommandPayloadReader {
     _renderTargetOffset = -1;
     _cameraOffset = -1;
     _fillExtrusionFeaturesOffset = -1;
+    _depthRangeOffset = -1;
     if (commandOffset < 0 ||
         commandOffset > commands.lengthInBytes - DrawCommandAbi.size) {
       return false;
@@ -119,6 +127,11 @@ final class CommandPayloadReader {
       _fillExtrusionFeaturesOffset = cursor;
       cursor += CommandFillExtrusionFeaturesAbi.size;
     }
+    if ((sections & CommandPayloadSections.depthRange) != 0) {
+      cursor = (cursor + 3) & ~3;
+      _depthRangeOffset = cursor;
+      cursor += CommandDepthRangeAbi.size;
+    }
 
     return ((cursor + 7) & ~7) == end;
   }
@@ -151,6 +164,17 @@ final class CommandPayloadReader {
       _uint32(_renderTargetOffset, CommandRenderTargetAbi.height);
   double get cameraDistance =>
       _cameraOffset < 0 ? 0 : data.getFloat32(_cameraOffset, Endian.little);
+
+  double _depth(int offset, double fallback) => _depthRangeOffset < 0
+      ? fallback
+      : data.getFloat32(_depthRangeOffset + offset, Endian.little);
+
+  /// Normalized viewport depths. An omitted range spans the entire buffer.
+  double get depthNear => _depth(CommandDepthRangeAbi.nearDepth, 0);
+  double get depthFar => _depth(CommandDepthRangeAbi.farDepth, 1);
+
+  /// Far viewport depth for custom 3D geometry sharing the map attachment.
+  double get depthFar3D => _depth(CommandDepthRangeAbi.far3D, 1);
 
   /// Whether the selected command describes its fill-extrusion feature parts.
   bool get hasFillExtrusionFeatures => _fillExtrusionFeaturesOffset >= 0;

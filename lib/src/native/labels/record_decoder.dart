@@ -336,6 +336,18 @@ List<LabelData> decodeLabelExports({
             data.getUint32(offset + LabelExportAbi.iconOffset, Endian.little),
             data.getUint32(offset + LabelExportAbi.iconLength, Endian.little),
           ),
+          featureId: _featureId(
+            blob,
+            data.getUint32(
+              offset + LabelExportAbi.featureIdOffset,
+              Endian.little,
+            ),
+            data.getUint32(
+              offset + LabelExportAbi.featureIdLength,
+              Endian.little,
+            ),
+            styleFlags,
+          ),
         ),
       );
     }

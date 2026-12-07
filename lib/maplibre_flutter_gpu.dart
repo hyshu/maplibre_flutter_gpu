@@ -16,6 +16,7 @@ export 'src/widgets/maplibre_map.dart';
 export 'src/widgets/user_location_marker.dart';
 export 'src/controller/maplibre_map_controller.dart';
 export 'src/controller/layer_properties.dart';
+export 'src/controller/source_properties.dart';
 export 'src/widgets/controls/control_options.dart'
     show
         AttributionButtonPosition,

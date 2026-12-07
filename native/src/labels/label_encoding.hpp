@@ -17,6 +17,7 @@ struct StaticContentRefs {
     LabelStringRefExport text{};
     LabelStringRefExport logicalText{};
     LabelStringRefExport icon{};
+    LabelStringRefExport featureId{};
     uint32_t fontsOffset = 0;
     uint32_t fontCount = 0;
     uint32_t sectionsOffset = 0;

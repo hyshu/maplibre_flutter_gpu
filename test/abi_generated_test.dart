@@ -74,7 +74,7 @@ void main() {
     expect(CommandFillExtrusionPartAbi.size, 40);
     expect(CommandFillExtrusionFeaturesAbi.size, 64);
     expect(CommandFillExtrusionFeaturesAbi.metadataId, 56);
-    expect(LabelExportAbi.size, 352);
+    expect(LabelExportAbi.size, 360);
     expect(LabelExportAbi.crossTileID, 120);
     expect(LabelExportAbi.textOffset, 124);
     expect(LabelExportAbi.textFontsOffset, 148);
@@ -91,12 +91,16 @@ void main() {
     expect(LabelExportAbi.visualTextSectionsOffset, 336);
     expect(LabelExportAbi.visualTextSectionCount, 340);
     expect(LabelExportAbi.tileWrap, 344);
-    expect(LabelStaticExportAbi.size, 200);
+    expect(LabelExportAbi.featureIdOffset, 348);
+    expect(LabelExportAbi.featureIdLength, 352);
+    expect(LabelStaticExportAbi.size, 208);
     expect(LabelStaticExportAbi.crossTileID, 64);
     expect(LabelStaticExportAbi.textOffset, 68);
     expect(LabelStaticExportAbi.layerIndex, 168);
     expect(LabelStaticExportAbi.logicalTextOffset, 184);
     expect(LabelStaticExportAbi.visualTextSectionCount, 196);
+    expect(LabelStaticExportAbi.featureIdOffset, 200);
+    expect(LabelStaticExportAbi.featureIdLength, 204);
     expect(LabelDynamicExportAbi.size, 152);
     expect(LabelDynamicExportAbi.flags, 48);
     expect(LabelDynamicExportAbi.textPathOffset, 56);

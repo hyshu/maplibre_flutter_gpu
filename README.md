@@ -363,6 +363,61 @@ Stack(
 
 See the [`example`](example/) app for controller listener setup and cleanup.
 
+### Clustering points
+
+Add a GeoJSON source with `cluster: true`, then style its clusters and points
+with filters on `point_count`. MapLibre groups nearby points natively, so
+clusters update with the camera without Dart work per frame.
+
+```dart
+await controller.addSource(
+  'earthquakes',
+  GeojsonSourceProperties(
+    data: earthquakes,
+    cluster: true,
+    clusterRadius: 50,
+    clusterProperties: {
+      'maxMag': ['max', ['get', 'mag']],
+    },
+  ),
+);
+await controller.addCircleLayer(
+  'earthquakes',
+  'clusters',
+  const CircleLayerProperties(circleColor: '#51bbd6', circleRadius: 20),
+  filter: ['has', 'point_count'],
+);
+await controller.addSymbolLayer(
+  'earthquakes',
+  'cluster-count',
+  const SymbolLayerProperties(
+    textField: ['get', 'point_count_abbreviated'],
+    textFont: ['Noto Sans Bold'],
+  ),
+  filter: ['has', 'point_count'],
+);
+```
+
+Tap handling uses feature queries. A cluster feature carries `cluster_id`,
+which the cluster methods accept.
+
+```dart
+onMapClick: (point, coordinates) async {
+  final features = await controller.queryRenderedFeatures(point, ['clusters']);
+  if (features.isEmpty) return;
+  final zoom = await controller.getClusterExpansionZoom(
+    'earthquakes',
+    features.first['properties']['cluster_id'] as int,
+  );
+  await controller.animateCamera(CameraUpdate.newLatLngZoom(coordinates, zoom.toDouble()));
+},
+```
+
+Cluster labels are Flutter widgets like every other symbol. In
+`symbolTextBuilder`, `symbol.data.featureId` is the cluster ID of a cluster
+label. `setGeoJsonSource` replaces the data and parses it off the UI thread.
+See [`examples/map_clusters`](examples/map_clusters/) for a complete sample.
+
 ### Externally controlled cameras
 
 Pass `cameraPosition` when another widget or controller owns the camera.
@@ -427,12 +482,29 @@ instance received by `onMapCreated` for later use.
 | `addFillExtrusionLayer(...)` | Adds a `maplibre_gl`-compatible fill-extrusion layer. |
 | `addHeatmapLayer(...)` | Adds a heatmap layer from point features in an existing source. |
 | `addHillshadeLayer(...)` | Adds shaded relief from an existing raster-dem source. |
-| `addLayer(...)` | Adds a fill-extrusion, heatmap, or hillshade layer from a `LayerProperties` object. |
+| `addCircleLayer(...)` | Adds a circle layer, such as cluster bubbles, from an existing source. |
+| `addSymbolLayer(...)` | Adds a symbol layer whose placed icons and text are Flutter widgets. |
+| `addLayer(...)` | Adds a circle, fill-extrusion, heatmap, hillshade, or symbol layer from a `LayerProperties` object. |
 | `setLayerProperties(layerId, properties)` | Updates the properties of a loaded layer. |
 | `removeLayer(layerId)` | Removes a loaded layer. |
 | `setFilter(layerId, filter)` | Applies a JSON-compatible filter and throws when the layer is missing. |
 | `setLayerFilter(layerId, filter)` | Applies a JSON filter string and reports whether the layer was found. |
 | `getFilter(layerId)` | Returns the parsed filter for a layer. |
+
+### Sources and features
+
+| Method | Description |
+| --- | --- |
+| `addSource(sourceId, properties)` | Adds a source. Inline GeoJSON data is parsed off the UI thread. |
+| `addGeoJsonSource(sourceId, geojson)` | Adds a GeoJSON source with decoded data. |
+| `setGeoJsonSource(sourceId, geojson)` | Replaces GeoJSON data. Overlapping updates apply only the latest. |
+| `removeSource(sourceId)` | Removes a source that no layer uses. |
+| `queryRenderedFeatures(point, layerIds, filter)` | Returns the GeoJSON features rendered at a logical pixel. |
+| `queryRenderedFeaturesInRect(rect, layerIds, filter)` | Returns the GeoJSON features rendered inside a logical rectangle. |
+| `querySourceFeatures(sourceId, sourceLayerId, filter)` | Returns loaded source features, including those outside the viewport. |
+| `getClusterExpansionZoom(sourceId, clusterId)` | Returns the zoom at which a cluster splits apart. |
+| `getClusterChildren(sourceId, clusterId)` | Returns the direct children of a cluster. |
+| `getClusterLeaves(sourceId, clusterId, limit: ..., offset: ...)` | Returns a page of the original points in a cluster. |
 
 ### Camera and coordinates
 
@@ -463,8 +535,8 @@ The controller belongs to its `MapLibreMap`. Do not call `dispose()` yourself
 and do not use it after the map widget has been removed.
 
 See the [`example`](example/) app and the standalone [`examples`](examples/)
-for Flutter markers, runtime style controls, heatmap and hillshade layers, and
-custom Flutter GPU rendering.
+for Flutter markers, runtime style controls, point clustering, heatmap and
+hillshade layers, and custom Flutter GPU rendering.
 
 For implementation boundaries and validation commands, see the
 [source layout guide](doc/architecture.md).

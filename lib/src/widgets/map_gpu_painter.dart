@@ -261,7 +261,7 @@ class MapGpuPainter({
                   commandBuffer,
                   texture,
                   depthStencilTexture,
-                  mapTransform,
+                  preparedFrame,
                   frameSequence: currentFrameSeq,
                 );
               } catch (e, st) {
@@ -353,7 +353,7 @@ class MapGpuPainter({
     gpu.CommandBuffer commandBuffer,
     gpu.Texture texture,
     gpu.Texture? depthStencilTexture,
-    MapLibreGpuMapTransform? mapTransform, {
+    GpuPreparedFrame preparedFrame, {
     required int frameSequence,
   }) {
     final callback = gpuRenderCallback;
@@ -384,6 +384,7 @@ class MapGpuPainter({
       renderPass = gpuRenderer.createOverlayRenderPass(
         commandBuffer,
         renderTarget(sharedDepthStencil),
+        sharedDepthFrame: gpuOverlayDepthMode == .shared ? preparedFrame : null,
       );
     } catch (error) {
       if (sharedDepthStencil == null) rethrow;
@@ -407,7 +408,7 @@ class MapGpuPainter({
           physicalSize: .new(width.toDouble(), height.toDouble()),
           devicePixelRatio: devicePixelRatio,
           frameSequence: frameSequence,
-          mapTransform: mapTransform,
+          mapTransform: preparedFrame.mapTransform,
           hasDepthStencilAttachment: sharedDepthStencil != null,
           depthMode: gpuOverlayDepthMode,
         ),

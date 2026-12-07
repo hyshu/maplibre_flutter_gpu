@@ -75,12 +75,19 @@ final class _GpuFrameReplay {
   /// Creates an overlay pass with the same attachment semantics as map passes.
   gpu.RenderPass createOverlayRenderPass(
     gpu.CommandBuffer commandBuffer,
-    gpu.RenderTarget target,
-  ) => _passes.createRenderPass(
-    commandBuffer,
-    target,
-    hasDepthStencilAttachment: target.depthStencilAttachment != null,
-  );
+    gpu.RenderTarget target, {
+    required double depthFar,
+  }) {
+    final depth = target.depthStencilAttachment;
+    final pass = _passes.createRenderPass(
+      commandBuffer,
+      target,
+      hasDepthStencilAttachment: depth != null,
+    );
+    if (depth != null) _passes.setDepthRange(pass, depth.texture, 0, depthFar);
+
+    return pass;
+  }
 
   int render({
     required int frameSequence,
@@ -128,6 +135,9 @@ final class _GpuFrameReplay {
         ? gpuMapRenderCallback
         : null;
     final key = preparedFrame._key;
+    final customDepthFar = effectiveMapCallback == null
+        ? 1.0
+        : preparedFrame._depthFar3D;
     final entries = partition.entries;
     if (entries.isEmpty) {
       final clearDepthStencil =
@@ -141,6 +151,7 @@ final class _GpuFrameReplay {
         clearDepthStencil: clearDepthStencil,
         frameSequence: frameSequence,
         callback: effectiveMapCallback,
+        depthFar: customDepthFar,
         logicalWidth: key.logicalWidth,
         logicalHeight: key.logicalHeight,
         devicePixelRatio: key.devicePixelRatio,
@@ -174,6 +185,7 @@ final class _GpuFrameReplay {
       initialDepthStencilTexture: initialDepthStencilTexture,
       needsMainDepthStencil: partition.needsMainDepthStencil,
       customMapCallback: effectiveMapCallback,
+      customDepthFar: customDepthFar,
       logicalWidth: key.logicalWidth,
       logicalHeight: key.logicalHeight,
       devicePixelRatio: key.devicePixelRatio,
@@ -203,6 +215,7 @@ final class _GpuFrameReplay {
     required gpu.Texture? initialDepthStencilTexture,
     required bool needsMainDepthStencil,
     required MapLibreGpuRenderCallback? customMapCallback,
+    required double customDepthFar,
     required double? logicalWidth,
     required double? logicalHeight,
     required double devicePixelRatio,
@@ -302,7 +315,7 @@ final class _GpuFrameReplay {
           plan.start,
           plan.end,
           binder,
-          hasDepthStencilAttachment: mainDepthStencilTexture != null,
+          depthStencilTexture: mainDepthStencilTexture,
           propsAreRunConstant: _runHasConstantProps(
             entries,
             plan.start,
@@ -327,6 +340,7 @@ final class _GpuFrameReplay {
               mainDepthStencilTexture != null && !attachmentInitialized,
           frameSequence: frameSequence,
           callback: customMapCallback,
+          depthFar: customDepthFar,
           logicalWidth: logicalWidth,
           logicalHeight: logicalHeight,
           devicePixelRatio: devicePixelRatio,
@@ -349,6 +363,7 @@ final class _GpuFrameReplay {
         clearDepthStencil: mainDepthStencilTexture != null,
         frameSequence: frameSequence,
         callback: customMapCallback,
+        depthFar: customDepthFar,
         logicalWidth: logicalWidth,
         logicalHeight: logicalHeight,
         devicePixelRatio: devicePixelRatio,
@@ -418,6 +433,7 @@ final class _GpuFrameReplay {
     required bool clearDepthStencil,
     required int frameSequence,
     required MapLibreGpuRenderCallback? callback,
+    required double depthFar,
     required double? logicalWidth,
     required double? logicalHeight,
     required double devicePixelRatio,
@@ -432,10 +448,10 @@ final class _GpuFrameReplay {
       clearDepth: clearDepthStencil,
       clearStencil: clearDepthStencil,
     );
-    final renderPass = _passes.createRenderPass(
+    final renderPass = createOverlayRenderPass(
       commandBuffer,
       renderTarget,
-      hasDepthStencilAttachment: depthStencilTexture != null,
+      depthFar: depthFar,
     );
     try {
       callback(

@@ -161,3 +161,15 @@ Color _premultipliedColor(double r, double g, double b, double a) {
     (b / a * 255).round().clamp(0, 255),
   );
 }
+
+/// Decodes a feature identifier stored as text in [blob].
+///
+/// Numeric identifiers become an [int] when they fit, or a [double]
+/// otherwise. An empty reference means that the feature has no identifier.
+Object? _featureId(Uint8List blob, int offset, int length, int styleFlags) {
+  if (length == 0) return null;
+  final value = _string(blob, offset, length);
+  if ((styleFlags & _featureIdNumericFlag) == 0) return value;
+
+  return int.tryParse(value) ?? double.tryParse(value) ?? value;
+}

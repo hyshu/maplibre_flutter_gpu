@@ -149,6 +149,12 @@ void main() {
         'maplibre_style_add_layer',
         'maplibre_style_set_layer_properties',
         'maplibre_style_remove_layer',
+        'maplibre_style_add_source',
+        'maplibre_style_remove_source',
+        'maplibre_style_set_geojson_async',
+        'maplibre_style_query_rendered_features',
+        'maplibre_style_query_source_features',
+        'maplibre_style_query_cluster',
       ]) {
         expect(bridge, contains(symbol));
       }

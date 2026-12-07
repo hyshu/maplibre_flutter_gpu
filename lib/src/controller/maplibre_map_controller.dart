@@ -4,7 +4,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' show Offset;
+import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show EdgeInsets;
@@ -14,11 +14,13 @@ import '../geo/map_frame_state.dart';
 import '../labels/label_data.dart';
 import '../native/maplibre_ffi.dart' hide LabelData;
 import 'layer_properties.dart';
+import 'source_properties.dart';
 import 'style_resolver.dart';
 
 part 'camera_controller.dart';
 part 'controller_binding.dart';
 part 'projection_controller.dart';
+part 'source_controller.dart';
 part 'style_controller.dart';
 
 /// Controls the camera and style of a single [MapLibreMap].
@@ -63,7 +65,11 @@ part 'style_controller.dart';
 ///  * [CameraUpdate], which describes camera changes.
 ///  * [CameraPosition], which describes the current viewpoint.
 class MapLibreMapController extends _ControllerBinding
-    with _CameraController, _StyleController, _ProjectionController {
+    with
+        _CameraController,
+        _StyleController,
+        _SourceController,
+        _ProjectionController {
   new _(
     super.bridge, {
     super.onCameraChangeRequested,

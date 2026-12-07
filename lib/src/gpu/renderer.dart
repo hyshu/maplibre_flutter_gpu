@@ -135,11 +135,16 @@ class GpuFrameRenderer {
     _resourceCache.reduceMemoryUse();
   }
 
-  /// Creates an overlay pass with the same attachment semantics as map passes.
+  /// Uses the map's 3D viewport range when sharing a prepared frame's depth.
   gpu.RenderPass createOverlayRenderPass(
     gpu.CommandBuffer commandBuffer,
-    gpu.RenderTarget target,
-  ) => _replay.createOverlayRenderPass(commandBuffer, target);
+    gpu.RenderTarget target, {
+    GpuPreparedFrame? sharedDepthFrame,
+  }) => _replay.createOverlayRenderPass(
+    commandBuffer,
+    target,
+    depthFar: sharedDepthFrame?._depthFar3D ?? 1,
+  );
 
   /// Returns style layers represented in [metadata] for the current frame.
   ///

@@ -31,8 +31,8 @@ REQUIRED_SESSION_EXPORTS = {
 }
 EXPECTED_STRIDES = {
     "maplibre_frame_get_command_stride": 64,
-    "maplibre_get_label_stride": 352,
-    "maplibre_get_label_static_stride": 200,
+    "maplibre_get_label_stride": 360,
+    "maplibre_get_label_static_stride": 208,
     "maplibre_get_label_dynamic_stride": 152,
 }
 
