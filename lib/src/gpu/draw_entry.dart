@@ -94,6 +94,9 @@ class DrawEntry(
   double depthFar = 1;
   double depthFar3D = 1;
 
+  /// The immutable layer holding this raster tile, or null for a 2D texture.
+  int? rasterArraySlice;
+
   /// Offscreen texture resolved before recording the main map passes.
   gpu.Texture? sampledRenderTarget;
 
@@ -161,6 +164,7 @@ class DrawEntry(
     depthNear = 0;
     depthFar = 1;
     depthFar3D = 1;
+    rasterArraySlice = null;
     sampledRenderTarget = null;
     hillshadePreparationResources = null;
     drawableUniformOffset = 0;
@@ -177,6 +181,7 @@ class DrawEntry(
 
   /// Drops references to GPU resources and cached uniform views.
   void releaseResources() {
+    rasterArraySlice = null;
     sampledRenderTarget = null;
     hillshadePreparationResources = null;
     vertexBuffer = null;

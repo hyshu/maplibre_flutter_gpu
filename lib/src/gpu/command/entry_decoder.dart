@@ -105,7 +105,7 @@ final class _GpuCommandEntryDecoder {
                 entry.shader,
               );
 
-      gpu.Texture? commandTexture;
+      GpuTextureEntry? commandTexture;
       final textureChannels = payload.textureChannels;
       if (textureChannels > 0) {
         commandTexture = _resources.textureForCommand(
@@ -115,6 +115,10 @@ final class _GpuCommandEntryDecoder {
           payload.textureWidth,
           payload.textureHeight,
           textureChannels,
+          rasterQuad:
+              entry.shader == ShaderType.raster &&
+              entry.vertexBuffer!.isRasterTileQuad &&
+              entry.indexBuffer!.isRasterTileQuad,
         );
         if (commandTexture == null &&
             shaderRequiresUploadedTexture(entry.shader)) {
@@ -130,7 +134,8 @@ final class _GpuCommandEntryDecoder {
         return false;
       }
       entry
-        ..texture = commandTexture
+        ..texture = commandTexture?.texture
+        ..rasterArraySlice = commandTexture?.arraySlice
         ..textureFilter = payload.textureFilter;
       if (drawCommandIsTileBatched(entry.flags)) {
         final members = tileBatchMemberCount(
@@ -289,7 +294,7 @@ final class _GpuCommandEntryDecoder {
             indexCount,
             shader,
           );
-    gpu.Texture? commandTexture;
+    GpuTextureEntry? commandTexture;
     final textureChannels = payload.textureChannels;
     if (textureChannels > 0) {
       commandTexture = _resources.textureForCommand(
@@ -299,6 +304,10 @@ final class _GpuCommandEntryDecoder {
         payload.textureWidth,
         payload.textureHeight,
         textureChannels,
+        rasterQuad:
+            shader == ShaderType.raster &&
+            vertexBuffer.isRasterTileQuad &&
+            indexBuffer.isRasterTileQuad,
       );
       // Texture-backed variants cannot render without their image.
       if (commandTexture == null && shaderRequiresUploadedTexture(shader)) {
@@ -323,12 +332,13 @@ final class _GpuCommandEntryDecoder {
       indexCount,
       vertexBuffer,
       indexBuffer,
-      commandTexture,
+      commandTexture?.texture,
       payload.textureFilter,
       stencilReference,
       stencilMode,
       subLayerIndex,
     );
+    entry.rasterArraySlice = commandTexture?.arraySlice;
     entry.batchMemberCount = batchMembers;
     _readPassState(entry, payload);
     _readHillshadePreparation(entry, commandData, payload);

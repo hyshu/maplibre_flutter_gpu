@@ -16,6 +16,7 @@ export 'resource_cache_policy.dart'
     hide GpuCacheClass, GpuCachePolicy, gpuCacheClassForShader;
 
 part 'cache/resource_entries.dart';
+part 'cache/raster_texture_pages.dart';
 part 'cache/maintenance.dart';
 part 'cache/eviction_metrics.dart';
 
@@ -68,6 +69,7 @@ class GpuResourceCache {
 
   // Texture IDs and versions form the GPU texture cache key. The native side
   // changes the version when pixel contents change so stale data is not reused.
+  final _rasterPages = _RasterTexturePages();
   final _textureCache = <GpuTextureCacheKey, GpuTextureEntry>{};
 
   /// Interval metrics shared with the renderer's repack/upload instrumentation.
@@ -296,7 +298,12 @@ class GpuResourceCache {
       }
       return true;
     });
-    _textureCache.removeWhere((_, entry) => entry.lastUsed < _frame);
+    _textureCache.removeWhere((_, entry) {
+      if (entry.lastUsed >= _frame) return false;
+      if (entry is _RasterTexturePage) entry.detach();
+
+      return true;
+    });
     _maintenance.markDirty();
   }
 
@@ -316,6 +323,7 @@ class GpuResourceCache {
     _vertexCache.clear();
     _indexCache.clear();
     _textureCache.clear();
+    _rasterPages.clear();
     _bufferPool.dispose();
     _fillExtrusionVertexMissTracker.clear();
     _fillExtrusionIndexMissTracker.clear();

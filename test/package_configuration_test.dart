@@ -6,11 +6,13 @@ void main() {
   test('Flutter and Dart toolchain versions stay aligned', () {
     const flutterVersion = '3.50.2';
     const dartConstraint = '^3.13.0';
-    const flutterConstraint = '>=3.47.0';
+    const flutterConstraint = '>=3.50.0';
     for (final path in [
       'pubspec.yaml',
       'example/pubspec.yaml',
       'examples/gpu_map_scene/pubspec.yaml',
+      'examples/map_clusters/pubspec.yaml',
+      'examples/map_layers/pubspec.yaml',
       'examples/map_style_controls/pubspec.yaml',
       'examples/tv_map_explorer/pubspec.yaml',
       'e2e/visual/gpu_app/pubspec.yaml',
@@ -44,6 +46,8 @@ void main() {
     for (final path in [
       'example/pubspec.yaml',
       'examples/gpu_map_scene/pubspec.yaml',
+      'examples/map_clusters/pubspec.yaml',
+      'examples/map_layers/pubspec.yaml',
       'examples/map_style_controls/pubspec.yaml',
       'examples/tv_map_explorer/pubspec.yaml',
     ]) {

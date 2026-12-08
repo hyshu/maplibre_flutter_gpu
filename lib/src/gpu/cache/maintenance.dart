@@ -117,6 +117,7 @@ final class _GpuCacheMaintenance {
       }
 
       void recordTextureExpiry(GpuTextureCacheKey key, GpuTextureEntry value) {
+        if (value is _RasterTexturePage) value.detach();
         expiredCount += 1;
         expiredBytes += value.lengthInBytes;
         _evictionMetrics.recordExpiry(.texture, value.lengthInBytes);
@@ -275,6 +276,7 @@ final class _GpuCacheMaintenance {
       )) {
         final removed = _textureCache.remove(key);
         if (removed != null) {
+          if (removed is _RasterTexturePage) removed.detach();
           textureBytes -= removed.lengthInBytes;
           timingMetrics.recordBudgetEviction(bytes: removed.lengthInBytes);
           _evictionMetrics.recordBudget(.texture, removed.lengthInBytes);

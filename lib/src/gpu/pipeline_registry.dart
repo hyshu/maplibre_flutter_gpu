@@ -3,6 +3,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import '../fill_extrusion/fill_extrusion_renderer.dart';
 import '../frame/pipeline_key.dart';
+import '../frame/ubo_abi.dart';
 import 'gpu_profile_counters.dart';
 
 /// A created pipeline and the uniform slots it binds.
@@ -643,6 +644,14 @@ final _specs = <RenderPipelineKey, PipelineSpec>{
   ..._tileBatchSpecs,
 };
 
+/// Raster matrix and slice attributes advance once per tile instance.
+typedef RasterArrayPipeline = ({
+  gpu.RenderPipeline pipeline,
+  gpu.UniformSlot vertexProps,
+  gpu.UniformSlot fragmentProps,
+  gpu.UniformSlot image,
+});
+
 /// Creates each pipeline once, on first use, and keeps its uniform slots.
 class MapPipelineRegistry(final gpu.ShaderLibrary _shaderLibrary) {
   final List<ResolvedPipeline?> _resolved = .filled(
@@ -750,6 +759,72 @@ class MapPipelineRegistry(final gpu.ShaderLibrary _shaderLibrary) {
           : null,
     );
   }
+
+  final _rasterArrays = <int, RasterArrayPipeline>{};
+
+  /// Creates a layout that reads instances from the frame's aligned uniforms.
+  RasterArrayPipeline rasterArrayPipeline(int propsOffset) =>
+      _rasterArrays.putIfAbsent(propsOffset, () {
+        final vertex = _shader('RasterArrayVertex');
+        final fragment = _shader('RasterArrayFragment');
+        final layout = gpu.VertexLayout(
+          buffers: [
+            const gpu.VertexBuffer(
+              strideInBytes: 16,
+              attributes: [
+                gpu.VertexAttribute(name: 'a_pos', format: .float32x2),
+                gpu.VertexAttribute(
+                  name: 'a_texture_pos',
+                  offsetInBytes: 8,
+                  format: .float32x2,
+                ),
+              ],
+            ),
+            gpu.VertexBuffer(
+              strideInBytes: propsOffset * 2,
+              stepMode: .instance,
+              attributes: [
+                const gpu.VertexAttribute(
+                  name: 'a_matrix0',
+                  format: .float32x4,
+                ),
+                const gpu.VertexAttribute(
+                  name: 'a_matrix1',
+                  offsetInBytes: 16,
+                  format: .float32x4,
+                ),
+                const gpu.VertexAttribute(
+                  name: 'a_matrix2',
+                  offsetInBytes: 32,
+                  format: .float32x4,
+                ),
+                const gpu.VertexAttribute(
+                  name: 'a_matrix3',
+                  offsetInBytes: 48,
+                  format: .float32x4,
+                ),
+                gpu.VertexAttribute(
+                  name: 'a_slice',
+                  offsetInBytes:
+                      propsOffset + RendererUboAbi.rasterArraySliceOffset,
+                  format: .float32,
+                ),
+              ],
+            ),
+          ],
+        );
+
+        return (
+          pipeline: gpu.gpuContext.createRenderPipeline(
+            vertex,
+            fragment,
+            vertexLayout: layout,
+          ),
+          vertexProps: vertex.getUniformSlot('RasterEvaluatedPropsUBO'),
+          fragmentProps: fragment.getUniformSlot('RasterEvaluatedPropsUBO'),
+          image: fragment.getUniformSlot('u_image'),
+        );
+      });
 
   gpu.Shader _shader(String name) {
     final shader = _shaderLibrary[name];
