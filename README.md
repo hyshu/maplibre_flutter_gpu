@@ -78,16 +78,6 @@ Enable Flutter GPU in your app's `ios/Runner/Info.plist` and
 <true/>
 ```
 
-#### Linux
-
-In `linux/runner/my_application.cc`, enable Flutter GPU after creating
-the `FlDartProject` and before creating the Flutter view.
-
-```cpp
-g_autoptr(FlDartProject) project = fl_dart_project_new();
-fl_dart_project_set_enable_flutter_gpu(project, TRUE);
-```
-
 #### Windows
 
 In `windows/runner/main.cpp`, enable Flutter GPU after creating the
@@ -96,6 +86,16 @@ In `windows/runner/main.cpp`, enable Flutter GPU after creating the
 ```cpp
 flutter::DartProject project(L"data");
 project.set_enable_flutter_gpu(true);
+```
+
+#### Linux
+
+In `linux/runner/my_application.cc`, enable Flutter GPU after creating
+the `FlDartProject` and before creating the Flutter view.
+
+```cpp
+g_autoptr(FlDartProject) project = fl_dart_project_new();
+fl_dart_project_set_enable_flutter_gpu(project, TRUE);
 ```
 
 ### Add a map
