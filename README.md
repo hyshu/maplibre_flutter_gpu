@@ -88,6 +88,16 @@ g_autoptr(FlDartProject) project = fl_dart_project_new();
 fl_dart_project_set_enable_flutter_gpu(project, TRUE);
 ```
 
+#### Windows
+
+In `windows/runner/main.cpp`, enable Flutter GPU after creating the
+`flutter::DartProject` and before creating the Flutter window.
+
+```cpp
+flutter::DartProject project(L"data");
+project.set_enable_flutter_gpu(true);
+```
+
 ### Add a map
 
 Import the package and add a `MapLibreMap` widget.
