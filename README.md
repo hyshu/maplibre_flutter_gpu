@@ -66,6 +66,10 @@ Add MapLibre Flutter GPU to your project with this command.
 flutter pub add maplibre_flutter_gpu
 ```
 
+### Enable Flutter GPU
+
+#### iOS and macOS
+
 Enable Flutter GPU in your app's `ios/Runner/Info.plist` and
 `macos/Runner/Info.plist`.
 
@@ -74,15 +78,17 @@ Enable Flutter GPU in your app's `ios/Runner/Info.plist` and
 <true/>
 ```
 
-On Windows and Linux, enable Flutter GPU when running the app.
+#### Linux
 
-```bash
-flutter run -d windows --enable-flutter-gpu
-flutter run -d linux --enable-flutter-gpu
+In `linux/runner/my_application.cc`, enable Flutter GPU after creating
+the `FlDartProject` and before creating the Flutter view.
+
+```cpp
+g_autoptr(FlDartProject) project = fl_dart_project_new();
+fl_dart_project_set_enable_flutter_gpu(project, TRUE);
 ```
 
-Flutter 3.47 does not yet support Flutter GPU in Windows or Linux release
-builds.
+### Add a map
 
 Import the package and add a `MapLibreMap` widget.
 
