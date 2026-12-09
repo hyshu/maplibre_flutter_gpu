@@ -147,6 +147,7 @@ Skip this section when the existing desktop assets remain compatible.
    - `pubspec.yaml`
    - `example/pubspec.yaml`
    - `examples/gpu_map_scene/pubspec.yaml`
+   - `examples/map_clusters/pubspec.yaml`
    - `examples/map_layers/pubspec.yaml`
    - `examples/map_style_controls/pubspec.yaml`
    - `examples/tv_map_explorer/pubspec.yaml`
@@ -154,7 +155,7 @@ Skip this section when the existing desktop assets remain compatible.
    - The package version in the Android HTTP User-Agent
 
 3. Regenerate lockfiles with `flutter pub get`. Do not edit generated lockfiles
-   by hand. Regenerate the five example lockfiles and
+   by hand. Regenerate the six example lockfiles and
    `e2e/visual/gpu_app/pubspec.lock`, whose path dependency records the package
    version.
 

@@ -1,3 +1,15 @@
+## 0.4.0
+
+* Add GeoJSON point clustering.
+* Enable release builds on Linux and Windows and add example support for
+  both platforms.
+* Reduce rendering work by batching raster tiles on backends that support
+  texture arrays and binding the tile clipping mask once per draw batch.
+* Fix partially hidden circle markers on pitched maps.
+* Update the shared MapLibre Native core to `ios-v7.1.0` and fix rendering
+  of projected image sources on Windows.
+* Raise the minimum Flutter SDK version to 3.50.0.
+
 ## 0.3.0
 
 * Add `MapLibreMapController.setRenderingPaused` to pause individual maps

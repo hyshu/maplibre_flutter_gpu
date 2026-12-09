@@ -1,7 +1,7 @@
 name: maplibre_flutter_map_clusters_example
 description: GeoJSON point clustering using MapLibre Flutter GPU.
 publish_to: 'none'
-version: 0.3.0
+version: 0.4.0
 
 environment:
   sdk: ^3.13.0
