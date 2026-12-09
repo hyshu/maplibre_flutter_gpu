@@ -78,6 +78,16 @@ Enable Flutter GPU in your app's `ios/Runner/Info.plist` and
 <true/>
 ```
 
+#### Windows
+
+In `windows/runner/main.cpp`, enable Flutter GPU after creating the
+`flutter::DartProject` and before creating the Flutter window.
+
+```cpp
+flutter::DartProject project(L"data");
+project.set_enable_flutter_gpu(true);
+```
+
 #### Linux
 
 In `linux/runner/my_application.cc`, enable Flutter GPU after creating
