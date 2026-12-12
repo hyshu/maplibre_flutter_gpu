@@ -395,6 +395,8 @@ class GpuFrameRenderer {
   }
 
   /// Replays one prepared layer partition onto [texture].
+  ///
+  /// Set [discardDepthStencil] only when no later pass reads either attachment.
   int renderPreparedFrame({
     required GpuPreparedFrame preparedFrame,
     required int stratumIndex,
@@ -402,6 +404,7 @@ class GpuFrameRenderer {
     required gpu.Texture texture,
     required vector_math.Vector4 frameClearColor,
     bool submitEachRenderPass = false,
+    bool discardDepthStencil = false,
     gpu.Texture? initialDepthStencilTexture,
     MapLibreGpuRenderCallback? gpuMapRenderCallback,
     MapLibreGpuMapTransform? mapTransform,
@@ -423,6 +426,7 @@ class GpuFrameRenderer {
         texture: texture,
         frameClearColor: frameClearColor,
         submitEachRenderPass: submitEachRenderPass,
+        discardDepthStencil: discardDepthStencil,
         initialDepthStencilTexture: initialDepthStencilTexture,
         gpuMapRenderCallback: gpuMapRenderCallback,
         mapTransform: mapTransform,

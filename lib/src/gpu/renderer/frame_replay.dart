@@ -97,6 +97,7 @@ final class _GpuFrameReplay {
     required gpu.Texture texture,
     required vector_math.Vector4 frameClearColor,
     required bool submitEachRenderPass,
+    required bool discardDepthStencil,
     gpu.Texture? initialDepthStencilTexture,
     MapLibreGpuRenderCallback? gpuMapRenderCallback,
     MapLibreGpuMapTransform? mapTransform,
@@ -180,6 +181,7 @@ final class _GpuFrameReplay {
       frameSequence: frameSequence,
       entries: entries,
       submitEachRenderPass: submitEachRenderPass,
+      discardDepthStencil: discardDepthStencil,
       frameClearColor: frameClearColor,
       uniformData: preparedFrame.uniformData,
       initialDepthStencilTexture: initialDepthStencilTexture,
@@ -210,6 +212,7 @@ final class _GpuFrameReplay {
     required int frameSequence,
     required List<DrawEntry> entries,
     required bool submitEachRenderPass,
+    required bool discardDepthStencil,
     required vector_math.Vector4 frameClearColor,
     required ByteData uniformData,
     required gpu.Texture? initialDepthStencilTexture,
@@ -302,6 +305,7 @@ final class _GpuFrameReplay {
             clearDepth: initializeDepthStencil,
             clearStencil: initializeDepthStencil,
             depthWrite: plan.depthWrite,
+            discardDepthStencil: discardDepthStencil,
           );
           activeDepthWrite = plan.depthWrite;
           renderPassCount++;
@@ -387,7 +391,7 @@ final class _GpuFrameReplay {
     }
     if (submitEachRenderPass && hasRecordedPass) currentCommandBuffer.submit();
     if (mainDepthStencilTexture != null && attachmentInitialized) {
-      _sharedDepthStencilInitialized = true;
+      _sharedDepthStencilInitialized = !discardDepthStencil;
     }
     return (drawCount: drawCount, renderPassCount: renderPassCount);
   }

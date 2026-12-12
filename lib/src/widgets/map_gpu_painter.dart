@@ -242,6 +242,10 @@ class MapGpuPainter({
                       clearColor,
                     ),
                     submitEachRenderPass: submitEachRenderPass,
+                    discardDepthStencil:
+                        !hasGpuCallback &&
+                        !submitEachRenderPass &&
+                        layerRanges.length == 1,
                     initialDepthStencilTexture: depthStencilTexture,
                     gpuMapRenderCallback: gpuMapRenderCallback,
                     mapTransform: mapTransform,
