@@ -169,6 +169,7 @@ class _MapLibreMapState extends State<MapLibreMap>
     scheduleRepaint();
   }
 
+  final _cameraChangeInterval = Stopwatch();
   var _programmaticCameraIdlePending = false;
 
   void _updateMapState(VoidCallback update) => setState(update);

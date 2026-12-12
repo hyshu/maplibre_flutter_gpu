@@ -70,9 +70,16 @@ extension _MapRendering on _MapLibreMapState {
   void _onProgrammaticCameraChange() {
     if (!mounted || !_initialized) return;
     _gestures.stopFling();
-    // Start the first idle render before vsync. Further changes share the
-    // scheduled frame, which remains responsible for adopting the snapshot.
-    if (!_programmaticCameraIdlePending &&
+    // A sequence of camera jumps can settle between consecutive frames.
+    // Only pre-render after a quiet period so continuous input stays coalesced.
+    final afterPause =
+        !_cameraChangeInterval.isRunning ||
+        _cameraChangeInterval.elapsedMilliseconds >= 100;
+    _cameraChangeInterval
+      ..reset()
+      ..start();
+    if (afterPause &&
+        !_programmaticCameraIdlePending &&
         _rendered &&
         _renders.isRenderingAllowed &&
         !_renders.isRepaintPending &&
