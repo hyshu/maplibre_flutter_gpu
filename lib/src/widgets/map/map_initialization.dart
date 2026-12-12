@@ -149,7 +149,11 @@ extension _MapInitialization on _MapLibreMapState {
       final wasStyleLoaded = _style.isLoaded;
       _updateStyleLoadedState();
       if (_style.isLoaded && wasStyleLoaded) return;
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      // Yield to style callbacks before confirming the loaded frame. Only
+      // pending resources need a polling interval.
+      await Future<void>.delayed(
+        _style.isLoaded ? Duration.zero : const Duration(milliseconds: 50),
+      );
       if (!mounted) return;
     }
   }
