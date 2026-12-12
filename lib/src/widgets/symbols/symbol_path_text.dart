@@ -53,14 +53,20 @@ List<_ShapedGlyph> _shapeGlyphs(
   return glyphs;
 }
 
+class const _PathShape(
+  final List<_SymbolTextPart> parts,
+  final List<_ShapedGlyph> glyphs,
+);
+
 // Glyph sizes and advances are in shaped units. The scale ratio converts them
 // to screen space for placement, and each glyph's transform applies it.
 Widget _buildPathText(
   LabelData data,
-  List<_SymbolTextPart> parts,
+  _PathShape shape,
   DefaultTextScale scale,
 ) {
-  final glyphs = _shapeGlyphs(parts, data.textDirection, scale);
+  final parts = shape.parts;
+  final glyphs = shape.glyphs;
   final path = [for (final point in data.textPath) Offset(point.x, point.y)];
   final lineScale = _lineSymbolScale(data.textTransform);
   final pathAngle =
