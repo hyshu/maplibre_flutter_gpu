@@ -54,6 +54,27 @@ void main() {
     },
   );
 
+  test('only isolated strata in a single native pass discard attachments', () {
+    final painter = File('lib/src/widgets/map_gpu_painter.dart')
+        .readAsStringSync()
+        .replaceAll(RegExp(r'\s+'), ' ');
+    expect(
+      painter,
+      contains(
+        'discardDepthStencil: !hasGpuCallback && !submitEachRenderPass && layerRanges.length == 1',
+      ),
+    );
+    final renderer = SourceFiles.renderer;
+    expect(
+      renderer,
+      contains('if (discardDepthStencil && _singlePassRecorder != null)'),
+    );
+    expect(renderer, contains('depthStoreAction = .dontCare'));
+    expect(renderer, contains('stencilStoreAction = .dontCare'));
+    expect(renderer, contains('depthStoreAction = .store'));
+    expect(renderer, contains('stencilStoreAction = .store'));
+  });
+
   test('renderer shares depth/stencil while preserving read-only depth', () {
     final renderer = SourceFiles.renderer;
 
