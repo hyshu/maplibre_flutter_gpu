@@ -92,7 +92,7 @@ void main() {
     );
   });
 
-  test('only supported Android targets use one byte per mask texel', () {
+  test('supported mobile targets use one byte per mask texel', () {
     gpu.PixelFormat format(TargetPlatform platform, {bool r8 = true}) =>
         tileMaskFormat(
           platform: platform,
@@ -103,7 +103,16 @@ void main() {
     const rgba = gpu.PixelFormat.r8g8b8a8UNormInt;
     expect(format(.android), gpu.PixelFormat.r8UNormInt);
     expect(format(.android, r8: false), rgba);
-    expect(format(.iOS), rgba);
+    expect(format(.iOS), gpu.PixelFormat.r8UNormInt);
+    expect(format(.iOS, r8: false), rgba);
+    expect(
+      tileMaskFormat(
+        platform: .iOS,
+        supportsTextureArrays: false,
+        supportsR8Target: true,
+      ),
+      gpu.PixelFormat.r8UNormInt,
+    );
     expect(format(.macOS), rgba);
   });
 

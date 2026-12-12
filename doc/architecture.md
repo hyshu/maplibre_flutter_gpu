@@ -72,9 +72,9 @@ the mask groups sampled by batched draws. The renderer releases excess slots
 after 60 consecutive frames of lower demand. The generated shader variants
 come from `tool/gen_tile_batch_shaders.py`.
 
-The clip reference occupies only the red channel. On Android the renderer
-uses R8 when Flutter GPU exposes both texture arrays and R8 render targets.
-The array check excludes Impeller GLES, which accepts the format query but
+The clip reference occupies only the red channel. On iOS and Android the
+renderer uses R8 when Flutter GPU supports R8 render targets. Android also
+requires texture arrays to exclude Impeller GLES, which accepts the query but
 cannot render this pass to R8. A synchronous R8 failure retries all groups
 in RGBA8 and keeps that format for the renderer's lifetime. Other platforms
 use RGBA8.

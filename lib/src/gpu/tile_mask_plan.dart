@@ -8,15 +8,15 @@ import 'draw_entry.dart';
 ///
 /// Flutter GPU reports uncompressed formats as supported even on its GLES
 /// backend, which cannot render this pass to R8. Its texture array support
-/// excludes GLES on Android. Keep the portable format on other platforms.
+/// excludes GLES on Android. iOS renders through Metal.
 gpu.PixelFormat tileMaskFormat({
   required TargetPlatform platform,
   required bool supportsTextureArrays,
   required bool supportsR8Target,
 }) =>
-    platform == TargetPlatform.android &&
-        supportsTextureArrays &&
-        supportsR8Target
+    supportsR8Target &&
+        (platform == TargetPlatform.iOS ||
+            platform == TargetPlatform.android && supportsTextureArrays)
     ? .r8UNormInt
     : .r8g8b8a8UNormInt;
 
