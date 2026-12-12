@@ -65,6 +65,19 @@ mixin _SourceController on _StyleController {
     await _applyGeoJson(sourceId, jsonEncode(geojson));
   }
 
+  /// Replaces a GeoJSON source with an already encoded UTF-8 document.
+  ///
+  /// Keep [geojson] unchanged until the returned future completes. The bytes
+  /// may be a view into a larger buffer. Updates, errors and completion follow
+  /// [setGeoJsonSource]. Use this for downloaded or background-encoded data
+  /// to avoid decoding and encoding the document on the UI isolate.
+  Future<void> setGeoJsonSourceBytes(String sourceId, Uint8List geojson) async {
+    _ensureNotDisposed();
+    await _prepareStyleMutation();
+    final applied = await _bridge.setGeoJsonSourceBytes(sourceId, geojson);
+    if (applied) _onStyleMutationRequested?.call();
+  }
+
   /// Removes the source identified by `sourceId`.
   ///
   /// Remove every layer that uses the source first. The returned future

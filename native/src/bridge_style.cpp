@@ -50,9 +50,10 @@ struct GeoJSONAttribution {
 struct StyleSessionState {
     std::string result;
     char error[1024]{};
-    // The newest accepted GeoJSON update for each source. Older updates that
-    // finish parsing later are discarded.
-    std::map<std::string, uint64_t> geoJSONGenerations;
+    // The owner holds the only strong reference. Workers can test expiry
+    // without reading the session or dereferencing a source off its thread.
+    struct Update {};
+    std::map<std::string, std::shared_ptr<Update>> geoJSONUpdates;
     std::map<std::string, GeoJSONAttribution> geoJSONAttributions;
 };
 
@@ -317,6 +318,7 @@ MAPLIBRE_API int maplibre_style_set(const char *style_value) {
             if (firstContent == std::string::npos) {
                 throw std::invalid_argument("style is empty");
             }
+            styleSession().geoJSONUpdates.clear();
             bridge_markStyleLoading();
             if (styleValue[firstContent] == '{') {
                 g_map->getStyle().loadJSON(styleValue);
@@ -575,6 +577,7 @@ MAPLIBRE_API int maplibre_style_remove_source(const char *source_id) {
             setStyleError("remove source", std::string("source is used by a layer: ") + source_id);
             return false;
         }
+        styleSession().geoJSONUpdates.erase(source_id);
         styleSession().geoJSONAttributions.erase(source_id);
         return true;
     });
@@ -586,8 +589,8 @@ MAPLIBRE_API int maplibre_style_remove_source(const char *source_id) {
 // removal, or session teardown discarded it, and minus one when the JSON is
 // not valid GeoJSON. A return value of zero means that the request was
 // rejected immediately and `callback` will not run.
-MAPLIBRE_API int maplibre_style_set_geojson_async(
-    const char *source_id, const char *geojson, GeoJSONCompletionCallback callback) {
+MAPLIBRE_API int maplibre_style_set_geojson_bytes_async(
+    const char *source_id, const char *geojson, size_t length, GeoJSONCompletionCallback callback) {
     if (!callback) {
         setStyleError("set GeoJSON", "callback is null");
         return 0;
@@ -597,39 +600,41 @@ MAPLIBRE_API int maplibre_style_set_geojson_async(
             throw std::invalid_argument("invalid argument");
         auto &source = requireGeoJSONSource(source_id);
         const std::string sourceID(source_id);
-        const auto generation = ++styleSession().geoJSONGenerations[sourceID];
+        auto &latest = styleSession().geoJSONUpdates[sourceID];
+        latest = std::make_shared<StyleSessionState::Update>();
+        const std::weak_ptr<StyleSessionState::Update> pending = latest;
         mln::Immutable<mln::style::GeoJSONOptions> options =
             mln::makeMutable<mln::style::GeoJSONOptions>(source.getOptions());
-        auto json = std::make_shared<const std::string>(geojson);
+        auto json = std::make_shared<const std::string>(geojson, length);
         auto completion = std::make_shared<GeoJSONCompletion>(callback);
         auto weakSource = source.makeWeakPtr();
         void *session = bridge_currentSession();
         mln::Scheduler::GetBackground()->scheduleAndReplyValue(
             mln::util::SimpleIdentity::Empty,
-            [json, options]() -> std::shared_ptr<mln::style::GeoJSONData> {
+            [json, options, pending]() -> std::shared_ptr<mln::style::GeoJSONData> {
+                if (pending.expired() || json->find('\0') != std::string::npos) return nullptr;
                 try {
                     mln::style::conversion::Error error;
                     auto parsed = mln::style::conversion::parseGeoJSON(*json, error);
-                    if (!parsed) return nullptr;
+                    if (!parsed || pending.expired()) return nullptr;
                     return mln::style::GeoJSONData::create(
                         *parsed, mln::Scheduler::GetSequenced(), options);
                 } catch (...) {
                     return nullptr;
                 }
             },
-            [session, sourceID, generation, completion, weakSource](
+            [session, pending, completion, weakSource](
                 std::shared_ptr<mln::style::GeoJSONData> data) {
                 // A live source proves that its map and session are still alive.
                 if (auto guard = weakSource.lock(); !weakSource) return;
                 BridgeSessionActivation activation(session);
-                const auto &generations = styleSession().geoJSONGenerations;
-                const auto current = generations.find(sourceID);
-                if (current == generations.end() || current->second != generation) return;
+                if (pending.expired()) return;
                 if (!data) {
                     completion->finish(kGeoJSONInvalid);
                     return;
                 }
-                applyStyleMutationOnOwner([weakSource, data, completion]() mutable {
+                applyStyleMutationOnOwner([weakSource, data, completion, pending]() mutable {
+                    if (pending.expired()) return;
                     if (auto guard = weakSource.lock(); weakSource) {
                         weakSource->as<mln::style::GeoJSONSource>()->setGeoJSONData(std::move(data));
                         bridge_refreshRepaintBudget();
@@ -639,6 +644,12 @@ MAPLIBRE_API int maplibre_style_set_geojson_async(
             });
         return true;
     });
+}
+
+MAPLIBRE_API int maplibre_style_set_geojson_async(
+    const char *source_id, const char *geojson, GeoJSONCompletionCallback callback) {
+    return maplibre_style_set_geojson_bytes_async(
+        source_id, geojson, geojson ? std::strlen(geojson) : 0, callback);
 }
 
 // Returns a GeoJSON FeatureCollection of features rendered in the logical

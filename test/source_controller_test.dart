@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -184,6 +185,28 @@ void main() {
     await pumpEventQueue();
     bridge.completeData('quakes', applied: true);
     await applied;
+    expect(repaints, 1);
+  });
+
+  test('UTF-8 updates send only the view and repaint after applying', () async {
+    final bridge = _SourceBridge();
+    var repaints = 0;
+    final controller = MapLibreMapController.bind(
+      bridge,
+      onStyleMutationRequested: () => repaints++,
+    );
+    addTearDown(controller.dispose);
+    final payload = jsonEncode(points);
+    final bytes = utf8.encode('!$payload!');
+    final view = Uint8List.sublistView(bytes, 1, bytes.length - 1);
+    for (final applied in [false, true]) {
+      final update = controller.setGeoJsonSourceBytes('quakes', view);
+      await pumpEventQueue();
+      expect(bridge.pendingData['quakes'], payload);
+      expect(repaints, 0);
+      bridge.completeData('quakes', applied: applied);
+      await update;
+    }
     expect(repaints, 1);
   });
 
@@ -430,6 +453,10 @@ class _SourceBridge extends FakeControllerBridge {
 
   @override
   void removeStyleSource(String sourceId) => sources.remove(sourceId);
+
+  @override
+  Future<bool> setGeoJsonSourceBytes(String sourceId, Uint8List geojson) =>
+      setGeoJsonSourceJson(sourceId, utf8.decode(geojson));
 
   @override
   Future<bool> setGeoJsonSourceJson(String sourceId, String geojson) {

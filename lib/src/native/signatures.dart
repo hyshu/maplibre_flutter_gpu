@@ -449,6 +449,18 @@ typedef StyleAddSourceD = int Function(
 typedef StyleSourceIdN = Int32 Function(Pointer<Utf8> sourceId);
 typedef StyleSourceIdD = int Function(Pointer<Utf8> sourceId);
 typedef GeoJsonCompletionN = Void Function(Int32 status);
+typedef StyleSetGeoJsonBytesN = Int32 Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Uint8> geojson,
+  Size length,
+  Pointer<NativeFunction<GeoJsonCompletionN>> callback,
+);
+typedef StyleSetGeoJsonBytesD = int Function(
+  Pointer<Utf8> sourceId,
+  Pointer<Uint8> geojson,
+  int length,
+  Pointer<NativeFunction<GeoJsonCompletionN>> callback,
+);
 typedef StyleSetGeoJsonN = Int32 Function(
   Pointer<Utf8> sourceId,
   Pointer<Utf8> geojson,
