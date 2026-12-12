@@ -18,8 +18,8 @@ final class _TileMaskPass {
 
   /// Renders the masks of [frameSequence] when a batched entry exists and
   /// they were not rendered for this frame yet, and records each entry's
-  /// [DrawEntry.tileMaskGroup]. Returns whether batched entries exist.
-  bool prepare({
+  /// [DrawEntry.tileMaskGroup]. Empty plans also count once per frame.
+  void prepare({
     required int frameSequence,
     required List<DrawEntry> entries,
     required FrameBinder binder,
@@ -30,11 +30,15 @@ final class _TileMaskPass {
     if (_renderedFrameSequence == frameSequence &&
         _width == width &&
         _height == height) {
-      return true;
+      return;
     }
     final ranges = planTileMasks(entries);
-    if (!_ensureTextures(ranges.length, width, height)) return false;
-    if (ranges.isEmpty) return false;
+    if (!_ensureTextures(ranges.length, width, height)) return;
+    if (ranges.isEmpty) {
+      _renderedFrameSequence = frameSequence;
+
+      return;
+    }
     final pipeline = binder.pipelineForKey(RenderPipelineKey.tileMaskId);
     // Each group has an independent render target and command buffer.
     var runs = 0;
@@ -87,8 +91,6 @@ final class _TileMaskPass {
     GpuProfileCounters.add(GpuProfileCounters.tileMaskRuns, runs);
     GpuProfileCounters.add(GpuProfileCounters.tileMaskDraws, draws);
     _renderedFrameSequence = frameSequence;
-
-    return true;
   }
 
   /// Returns the mask texture of [group], or null when the frame has none.
