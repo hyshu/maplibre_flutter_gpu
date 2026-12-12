@@ -12,14 +12,17 @@ import 'support/symbol_fixtures.dart';
 
 void main() {
   test('line glyph layout follows path distance and stays upright', () {
-    final forward = layoutSymbolGlyphsAlongPath(
-      const [Offset(0, 0), Offset(50, 0), Offset(100, 50)],
-      const [20, 20, 20],
-    );
-    final reverse = layoutSymbolGlyphsAlongPath(
-      const [Offset(100, 50), Offset(50, 0), Offset(0, 0)],
-      const [20, 20, 20],
-    );
+    final advances = PathGlyphAdvances(const [20, 20, 20]);
+    final forward = advances.layout(const [
+      Offset(0, 0),
+      Offset(50, 0),
+      Offset(100, 50),
+    ]);
+    final reverse = advances.layout(const [
+      Offset(100, 50),
+      Offset(50, 0),
+      Offset(0, 0),
+    ]);
 
     expect(forward, hasLength(3));
     expect(forward.first.position.dx, lessThan(forward.last.position.dx));
@@ -29,10 +32,23 @@ void main() {
     expect(reverse.every((glyph) => glyph.angle.abs() <= math.pi / 2), isTrue);
   });
 
+  test('cached glyph centers follow scale and fit shorter paths', () {
+    final advances = PathGlyphAdvances([10, double.nan, 30]);
+    const path = [Offset.zero, Offset(80, 0)];
+    List<double> centers(double scale) => [
+      for (final p in advances.layout(path, scale: scale)) p.position.dx,
+    ];
+
+    expect(centers(1), [25, 30, 45]);
+    expect(centers(3), [10, 20, 50]);
+    expect(centers(.5), [32.5, 35, 42.5]);
+    expect(centers(0), isEmpty);
+    expect(centers(double.nan), isEmpty);
+  });
+
   test('line glyph layout advances across many path segments', () {
-    final placements = layoutSymbolGlyphsAlongPath([
-      for (var i = 0; i <= 128; i++) Offset(i.toDouble(), 0),
-    ], List<double>.filled(128, 1));
+    final placements = PathGlyphAdvances(List<double>.filled(128, 1))
+        .layout([for (var i = 0; i <= 128; i++) Offset(i.toDouble(), 0)]);
 
     expect(placements, hasLength(128));
     for (var i = 0; i < placements.length; i++) {
