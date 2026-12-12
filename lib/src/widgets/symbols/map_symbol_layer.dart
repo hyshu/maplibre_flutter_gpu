@@ -8,15 +8,6 @@ import 'map_symbol.dart';
 import 'symbol_overlay.dart';
 import 'symbol_profile_counters.dart';
 
-/// Whether Android symbol strata may retain an unchanged default overlay.
-@internal
-bool get symbolLayerReuseEnabled =>
-    const bool.fromEnvironment(
-      'MAPLIBRE_REUSE_SYMBOL_LAYERS',
-      defaultValue: true,
-    ) &&
-    defaultTargetPlatform == TargetPlatform.android;
-
 bool get _diagnosticsEnabled =>
     const bool.fromEnvironment('MAPLIBRE_SYMBOL_LAYER_REUSE_DIAGNOSTICS') &&
     symbolLayerReuseEnabled &&

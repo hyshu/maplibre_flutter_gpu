@@ -689,6 +689,28 @@ void main() {
     expect(tester.getCenter(symbolTextBlock('A')), const Offset(60, 70));
   }, skip: !_reuseFlag);
 
+  _testWidgets('zoom spreads shaping and settles all point labels', (
+    tester,
+  ) async {
+    List<LabelData> labels(double size) => [
+      for (var i = 1; i <= 30; i++) _label(id: i, text: 'P$i', size: size),
+    ];
+    final scene = _Scene()..publish(labels(12), settleFade: true);
+    final relayout = ChangeNotifier();
+    addTearDown(relayout.dispose);
+    await tester.pumpWidget(_view(_layer(scene, relayout)));
+    scene.publish(labels(16.2));
+    await tester.pumpWidget(_view(_layer(scene, relayout)));
+    List<double?> sizes() => [
+      for (var i = 1; i <= 30; i++) symbolTextStyle(tester, 'P$i')?.fontSize,
+    ];
+
+    expect(sizes().where((size) => size == 12), hasLength(14));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(sizes(), everyElement(16.2));
+    await tester.pumpWidget(const SizedBox());
+  }, skip: !_reuseFlag);
+
   _testWidgets('text settling continues after an eligible retained update', (
     tester,
   ) async {

@@ -1,7 +1,7 @@
 /// @docImport 'symbol_overlay.dart';
 library;
 
-import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, internal;
 import 'package:flutter/widgets.dart';
 
 import '../../labels/label_data.dart';
@@ -85,6 +85,15 @@ typedef SymbolWidgetBuilder = Widget? Function(
   BuildContext context,
   MapSymbol symbol,
 );
+
+/// Whether Android symbol strata may retain an unchanged default overlay.
+@internal
+bool get symbolLayerReuseEnabled =>
+    const bool.fromEnvironment(
+      'MAPLIBRE_REUSE_SYMBOL_LAYERS',
+      defaultValue: true,
+    ) &&
+    defaultTargetPlatform == TargetPlatform.android;
 
 /// Whether the batch can update placement without changing text shaping.
 ///

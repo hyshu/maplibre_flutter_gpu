@@ -79,9 +79,9 @@ enabled by Dart at initialization and can be disabled with
 
 ## Android symbol layer reuse
 
-`--dart-define=MAPLIBRE_REUSE_SYMBOL_LAYERS=true` enables an internal
-`MapSymbolLayer` wrapper around each Android symbol stratum. It is disabled by
-default. Other platforms retain the ordinary composition path. Reuse requires
+Android wraps each symbol stratum in `MapSymbolLayer` by default. Set
+`--dart-define=MAPLIBRE_REUSE_SYMBOL_LAYERS=false` to disable reuse.
+Other platforms retain the ordinary composition path. Reuse requires
 both exact default builder functions. Custom or wrapped builders and null
 builders receive ordinary overlay updates.
 
@@ -89,9 +89,12 @@ Each wrapper retains the actual `MapSymbolOverlay` widget it returned and its
 immutable placement snapshot. Incoming symbols are compared with that retained
 baseline, which does not advance on a reuse hit. Geographic anchors, native
 center offsets and projected positions may differ. Ordered identities,
-component availability, visibility and fade state, content, paint, dimensions,
-affine transforms, text and icon paths, and atlas identity must match. Source,
-layer, viewport, relayout notifier and overlay options must also match.
+component availability, visibility, content, paint, dimensions, paths, and
+atlas identity must match. A new fade replaces the snapshot. Point text can
+follow a changing nonidentity transform through the live source while its
+shaped content stays inside a repaint boundary. Crossing the identity
+transform requires a fresh check for pixel alignment. Source, layer, viewport,
+relayout notifier and overlay options must also match.
 
 A hit returns the same child and notifies it to read current positions from the
 live label source. A miss replaces the widget configuration through the normal
