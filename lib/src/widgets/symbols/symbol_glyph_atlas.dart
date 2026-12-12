@@ -119,8 +119,27 @@ class _GlyphAtlasPage {
     } finally {
       picture.dispose();
     }
+    var addedTexels = 0;
     for (final glyph in pending) {
       glyph.entry.drawn = true;
+      if (SymbolProfileCounters.enabled) {
+        final rect = glyph.entry.rect;
+        addedTexels += (rect.width * rect.height).toInt();
+      }
+    }
+    if (SymbolProfileCounters.enabled) {
+      SymbolProfileCounters.add(
+        SymbolProfileCounters.atlasNewGlyphs,
+        pending.length,
+      );
+      SymbolProfileCounters.add(
+        SymbolProfileCounters.atlasNewTexels,
+        addedTexels,
+      );
+      SymbolProfileCounters.add(
+        SymbolProfileCounters.atlasRebuiltTexels,
+        size * size,
+      );
     }
     pending.clear();
     previous?.dispose();

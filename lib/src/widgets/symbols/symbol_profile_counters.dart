@@ -71,6 +71,15 @@ abstract final class SymbolProfileCounters {
   /// Atlas page rebuilds.
   static const atlasFlushes = 'atlasFlushes';
 
+  /// New glyphs rasterized into atlas pages.
+  static const atlasNewGlyphs = 'atlasNewGlyphs';
+
+  /// Area of new glyph rectangles in texels, including padding.
+  static const atlasNewTexels = 'atlasNewTexels';
+
+  /// Total image area requested across page rebuilds, in texels.
+  static const atlasRebuiltTexels = 'atlasRebuiltTexels';
+
   /// Times the atlas turned itself off after a failed page rebuild.
   static const atlasDisabled = 'atlasDisabled';
 

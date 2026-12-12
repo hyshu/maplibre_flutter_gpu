@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/symbols/default_symbol_builders.dart';
+import 'package:maplibre_flutter_gpu/src/widgets/symbols/symbol_profile_counters.dart';
 
 import 'support/symbol_fixtures.dart';
 
@@ -115,8 +116,21 @@ void main() {
   });
 
   testWidgets('labels share rasterized glyphs', (tester) async {
+    SymbolProfileCounters.reset();
     await tester.pumpWidget(_pathLabel('ABC'));
+    final first = SymbolProfileCounters.snapshot();
+    expect(first[SymbolProfileCounters.atlasNewGlyphs], 3);
+    final texels = first[SymbolProfileCounters.atlasNewTexels]!;
+    expect(texels, greaterThan(0));
+    expect(
+      first[SymbolProfileCounters.atlasRebuiltTexels],
+      greaterThan(texels),
+    );
     await tester.pumpWidget(_pathLabel('CAB', key: 'other', bend: 20));
+    expect(
+      SymbolProfileCounters.snapshot()[SymbolProfileCounters.atlasNewTexels],
+      texels,
+    );
 
     expect(SymbolGlyphAtlas.entryCount, 3);
     expect(SymbolGlyphAtlas.pageCount, 1);
