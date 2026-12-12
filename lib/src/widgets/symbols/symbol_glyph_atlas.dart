@@ -114,8 +114,11 @@ class _GlyphAtlasPage {
       canvas.restore();
     }
     final picture = recorder.endRecording();
+    // Shelf coordinates stay fixed as the page grows. Only rasterize rows
+    // already reserved by glyphs, including their sampling padding.
+    final height = _nextTop.toInt();
     try {
-      image = picture.toImageSync(size, size);
+      image = picture.toImageSync(size, height);
     } finally {
       picture.dispose();
     }
@@ -138,7 +141,7 @@ class _GlyphAtlasPage {
       );
       SymbolProfileCounters.add(
         SymbolProfileCounters.atlasRebuiltTexels,
-        size * size,
+        size * height,
       );
     }
     pending.clear();
