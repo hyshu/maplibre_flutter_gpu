@@ -41,6 +41,12 @@ extension _MapRendering on _MapLibreMapState {
 
   void _onNativeRenderRequested() {
     if (!mounted || !_initialized) return;
+    if (!_rendered) {
+      // Only the startup pump may render before the painter is mounted.
+      _style.wakeStartupIfReady(_bridge.isStyleLoaded);
+
+      return;
+    }
     _renders.scheduleNativeRender();
   }
 

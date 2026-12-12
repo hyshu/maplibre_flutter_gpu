@@ -50,6 +50,39 @@ _session() {
 }
 
 void main() {
+  testWidgets('only a ready native wake ends the startup poll early', (
+    tester,
+  ) async {
+    final session = _session().session;
+    var frames = 0;
+    session.waitForStartupFrame().then((_) => frames++);
+    session.wakeStartupIfReady(() => false);
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(frames, 0);
+    session.wakeStartupIfReady(() => true);
+    session.wakeStartupIfReady(() => fail('duplicate wake'));
+    await tester.pump();
+    expect(frames, 1);
+    expect(session.isLoaded, isFalse);
+    session.waitForStartupFrame().then((_) => frames++);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(frames, 2);
+    session.waitForStartupFrame().then((_) => frames++);
+    session.dispose();
+    await tester.pump();
+    expect(frames, 3);
+  });
+
+  testWidgets('a loaded style confirms on the next event turn', (tester) async {
+    final session = _session().session;
+    session.markLoaded();
+    var ready = false;
+    session.waitForStartupFrame().then((_) => ready = true);
+    expect(ready, isFalse);
+    await tester.pump(Duration.zero);
+    expect(ready, isTrue);
+  });
+
   group('loaded latch', () {
     test('reports the transition exactly once', () {
       // The caller fires the style-loaded callback and applies the camera
