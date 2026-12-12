@@ -37,6 +37,12 @@ abstract final class GpuProfileCounters {
   /// Microseconds spent recording render passes for strata.
   static const gpuRecordMicros = 'gpuRecordMicros';
 
+  /// Contiguous tile mask runs sharing pipeline state.
+  static const tileMaskRuns = 'tileMaskRuns';
+
+  /// Indexed mask draws recorded separately from the map passes.
+  static const tileMaskDraws = 'tileMaskDraws';
+
   /// Draw calls recorded across finished frames.
   static const gpuDraws = 'gpuDraws';
 

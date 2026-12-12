@@ -8,9 +8,10 @@ part of '../renderer.dart';
 /// clipping-mask group, because MapLibre renders masks again mid-frame when a
 /// layer group's tiles differ from the masks already in the stencil, and a
 /// batched draw must clip against the masks that were current when it was
-/// emitted. Frames without batched commands leave the textures untouched.
+/// emitted. Only sampled groups need a texture.
 final class _TileMaskPass {
   final _textures = <gpu.Texture>[];
+  var _underusedFrames = 0;
   var _width = 0;
   var _height = 0;
   var _renderedFrameSequence = -1;
@@ -26,31 +27,19 @@ final class _TileMaskPass {
     required int width,
     required int height,
   }) {
-    var hasBatched = false;
-    for (final entry in entries) {
-      if (entry.batchMemberCount > 0) {
-        hasBatched = true;
-        break;
-      }
-    }
-    if (!hasBatched) return false;
     if (_renderedFrameSequence == frameSequence &&
         _width == width &&
         _height == height) {
       return true;
     }
-    final groups = tileMaskGroupsFor([
-      for (final entry in entries) _isClippingMask(entry),
-    ]);
-    var groupCount = 1;
-    for (var index = 0; index < entries.length; index += 1) {
-      entries[index].tileMaskGroup = groups[index];
-      if (groups[index] + 1 > groupCount) groupCount = groups[index] + 1;
-    }
-    if (!_ensureTextures(groupCount, width, height)) return false;
-    // Each group gets its own command buffer, like the single mask before
-    // groups existed, so no backend sees two passes in one buffer here.
-    for (var group = 0; group < groupCount; group += 1) {
+    final ranges = planTileMasks(entries);
+    if (!_ensureTextures(ranges.length, width, height)) return false;
+    if (ranges.isEmpty) return false;
+    final pipeline = binder.pipelineForKey(RenderPipelineKey.tileMaskId);
+    // Each group has an independent render target and command buffer.
+    var runs = 0;
+    var draws = 0;
+    for (var group = 0; group < ranges.length; group += 1) {
       final commands = gpu.gpuContext.createCommandBuffer();
       final pass = commands.createRenderPass(
         gpu.RenderTarget(
@@ -66,20 +55,28 @@ final class _TileMaskPass {
       );
       pass.setColorBlendEnable(false);
       pass.setDepthWriteEnable(false);
-      for (var index = 0; index < entries.length; index++) {
+      final range = ranges[group];
+      var index = range.start;
+      while (index < range.end) {
         final entry = entries[index];
-        if (entry.tileMaskGroup != group ||
-            !_isClippingMask(entry) ||
-            entry.vertexBuffer == null ||
-            entry.indexBuffer == null) {
+        if (entry.vertexBuffer == null || entry.indexBuffer == null) {
+          index++;
           continue;
         }
-        executor.drawRun(
+        final start = index++;
+        while (index < range.end &&
+            entries[index].drawMode == entry.drawMode &&
+            entries[index].vertexBuffer != null &&
+            entries[index].indexBuffer != null) {
+          index++;
+        }
+        runs++;
+        draws += executor.drawRun(
           pass,
-          binder.pipelineForKey(RenderPipelineKey.tileMaskId),
+          pipeline,
           entries,
+          start,
           index,
-          index + 1,
           binder,
           depthStencilTexture: null,
           propsAreRunConstant: false,
@@ -87,6 +84,8 @@ final class _TileMaskPass {
       }
       commands.submit();
     }
+    GpuProfileCounters.add(GpuProfileCounters.tileMaskRuns, runs);
+    GpuProfileCounters.add(GpuProfileCounters.tileMaskDraws, draws);
     _renderedFrameSequence = frameSequence;
 
     return true;
@@ -95,10 +94,6 @@ final class _TileMaskPass {
   /// Returns the mask texture of [group], or null when the frame has none.
   gpu.Texture? textureForGroup(int group) =>
       group >= 0 && group < _textures.length ? _textures[group] : null;
-
-  static bool _isClippingMask(DrawEntry entry) =>
-      entry.shader == ShaderType.clippingMask &&
-      entry.stencilMode == StencilModeType.clippingMask;
 
   // RGBA8 is the one format every backend renders to. Impeller's OpenGL ES
   // backend cannot encode a pass onto a single-channel target. The reference
@@ -109,6 +104,14 @@ final class _TileMaskPass {
       _renderedFrameSequence = -1;
       _width = width;
       _height = height;
+    }
+    // Allow transient changes in tile coverage without retaining peak
+    // full-resolution allocations for the rest of the map's lifetime.
+    if (_textures.length <= count) {
+      _underusedFrames = 0;
+    } else if (++_underusedFrames >= 60) {
+      _textures.length = count;
+      _underusedFrames = 0;
     }
     while (_textures.length < count) {
       try {

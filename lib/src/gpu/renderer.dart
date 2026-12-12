@@ -13,7 +13,6 @@ import '../frame/offscreen_pass_plan.dart';
 import '../frame/pipeline_key.dart';
 import '../frame/render_pass_plan.dart';
 import '../frame/style_pipeline_keys.dart';
-import '../frame/tile_batch.dart';
 import '../frame/ubo_abi.dart';
 import '../native/abi_generated.dart';
 import '../native/draw_command.dart';
@@ -34,6 +33,7 @@ import 'prepared_graph_metrics.dart';
 import 'render_context.dart';
 import 'renderer_diagnostics.dart';
 import 'resource_cache.dart';
+import 'tile_mask_plan.dart';
 import 'style_layer_partition.dart';
 
 export 'frame_uniforms.dart' show mapGlobalUniformValues;
