@@ -1,5 +1,24 @@
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter_gpu/gpu.dart' as gpu;
+
 import '../native/draw_command.dart';
 import 'draw_entry.dart';
+
+/// Selects a renderable texture for the eight-bit clip reference in red.
+///
+/// Flutter GPU reports uncompressed formats as supported even on its GLES
+/// backend, which cannot render this pass to R8. Its texture array support
+/// excludes GLES on Android. Keep the portable format on other platforms.
+gpu.PixelFormat tileMaskFormat({
+  required TargetPlatform platform,
+  required bool supportsTextureArrays,
+  required bool supportsR8Target,
+}) =>
+    platform == TargetPlatform.android &&
+        supportsTextureArrays &&
+        supportsR8Target
+    ? .r8UNormInt
+    : .r8g8b8a8UNormInt;
 
 /// Assigns dense texture slots to batches and returns their mask ranges.
 ///

@@ -72,6 +72,13 @@ the mask groups sampled by batched draws. The renderer releases excess slots
 after 60 consecutive frames of lower demand. The generated shader variants
 come from `tool/gen_tile_batch_shaders.py`.
 
+The clip reference occupies only the red channel. On Android the renderer
+uses R8 when Flutter GPU exposes both texture arrays and R8 render targets.
+The array check excludes Impeller GLES, which accepts the format query but
+cannot render this pass to R8. A synchronous R8 failure retries all groups
+in RGBA8 and keeps that format for the renderer's lifetime. Other platforms
+use RGBA8.
+
 A frame with a mid-frame stencil clear, fill-extrusion, raster, pattern,
 heatmap, or hillshade commands keeps those commands per tile. Batching is
 enabled by Dart at initialization and can be disabled with

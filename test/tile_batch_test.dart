@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/src/frame/draw_flags.dart';
 import 'package:maplibre_flutter_gpu/src/frame/pipeline_key.dart';
@@ -79,6 +81,32 @@ DrawEntry _entry(TestCommand command, {int flags = 0, int shader = 0}) =>
     );
 
 void main() {
+  test('Android GLES stays on RGBA8 even when the format query accepts R8', () {
+    expect(
+      tileMaskFormat(
+        platform: TargetPlatform.android,
+        supportsTextureArrays: false,
+        supportsR8Target: true,
+      ),
+      gpu.PixelFormat.r8g8b8a8UNormInt,
+    );
+  });
+
+  test('only supported Android targets use one byte per mask texel', () {
+    gpu.PixelFormat format(TargetPlatform platform, {bool r8 = true}) =>
+        tileMaskFormat(
+          platform: platform,
+          supportsTextureArrays: true,
+          supportsR8Target: r8,
+        );
+
+    const rgba = gpu.PixelFormat.r8g8b8a8UNormInt;
+    expect(format(.android), gpu.PixelFormat.r8UNormInt);
+    expect(format(.android, r8: false), rgba);
+    expect(format(.iOS), rgba);
+    expect(format(.macOS), rgba);
+  });
+
   test('only sampled mask runs occupy texture slots', () {
     final command = _batchedLine();
     DrawEntry mask() =>

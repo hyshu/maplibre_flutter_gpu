@@ -11,6 +11,14 @@ part of '../renderer.dart';
 /// emitted. Only sampled groups need a texture.
 final class _TileMaskPass {
   final _textures = <gpu.Texture>[];
+  late gpu.PixelFormat _format = tileMaskFormat(
+    platform: defaultTargetPlatform,
+    supportsTextureArrays: gpu.gpuContext.doesSupportTextureArrays,
+    supportsR8Target: gpu.gpuContext.supportsTextureFormat(
+      .r8UNormInt,
+      renderTarget: true,
+    ),
+  );
   var _underusedFrames = 0;
   var _width = 0;
   var _height = 0;
@@ -33,14 +41,32 @@ final class _TileMaskPass {
       return;
     }
     final ranges = planTileMasks(entries);
-    if (!_ensureTextures(ranges.length, width, height)) return;
-    if (ranges.isEmpty) {
-      _renderedFrameSequence = frameSequence;
-
-      return;
+    while (true) {
+      try {
+        if (!_ensureTextures(ranges.length, width, height)) return;
+        if (ranges.isNotEmpty) _record(ranges, entries, binder, executor);
+        _renderedFrameSequence = frameSequence;
+        break;
+      } on Exception catch (error) {
+        if (_format != .r8UNormInt) rethrow;
+        // A driver can reject the target when recording or submitting it.
+        // Replay every group before any map draw samples the replacement.
+        debugPrint('[GpuRenderer] retrying tile masks in RGBA8: $error');
+        _format = .r8g8b8a8UNormInt;
+        _textures.clear();
+      }
     }
+  }
+
+  void _record(
+    List<({int start, int end})> ranges,
+    List<DrawEntry> entries,
+    FrameBinder binder,
+    FramePassExecutor executor,
+  ) {
     final pipeline = binder.pipelineForKey(RenderPipelineKey.tileMaskId);
-    // Each group has an independent render target and command buffer.
+    // Impeller Vulkan opens the native pass at creation and ends it on
+    // submit. Each target needs its own command buffer to avoid nesting.
     var runs = 0;
     var draws = 0;
     for (var group = 0; group < ranges.length; group += 1) {
@@ -90,16 +116,18 @@ final class _TileMaskPass {
     }
     GpuProfileCounters.add(GpuProfileCounters.tileMaskRuns, runs);
     GpuProfileCounters.add(GpuProfileCounters.tileMaskDraws, draws);
-    _renderedFrameSequence = frameSequence;
+    if (GpuProfileCounters.enabled) {
+      GpuProfileCounters.add(
+        GpuProfileCounters.tileMaskBytes,
+        ranges.length * _width * _height * _format.bytesPerBlock,
+      );
+    }
   }
 
   /// Returns the mask texture of [group], or null when the frame has none.
   gpu.Texture? textureForGroup(int group) =>
       group >= 0 && group < _textures.length ? _textures[group] : null;
 
-  // RGBA8 is the one format every backend renders to. Impeller's OpenGL ES
-  // backend cannot encode a pass onto a single-channel target. The reference
-  // lives in red.
   bool _ensureTextures(int count, int width, int height) {
     if (_width != width || _height != height) {
       _textures.clear();
@@ -122,12 +150,13 @@ final class _TileMaskPass {
             .devicePrivate,
             width,
             height,
-            format: .r8g8b8a8UNormInt,
+            format: _format,
             enableRenderTargetUsage: true,
             enableShaderReadUsage: true,
           ),
         );
       } catch (error) {
+        if (_format == .r8UNormInt) rethrow;
         debugPrint('[GpuRenderer] tile mask texture unavailable: $error');
         _textures.clear();
 

@@ -43,6 +43,9 @@ abstract final class GpuProfileCounters {
   /// Indexed mask draws recorded separately from the map passes.
   static const tileMaskDraws = 'tileMaskDraws';
 
+  /// Unpadded bytes of tile masks rendered, counted once per group per frame.
+  static const tileMaskBytes = 'tileMaskBytes';
+
   /// Draw calls recorded across finished frames.
   static const gpuDraws = 'gpuDraws';
 
