@@ -367,12 +367,20 @@ class _MapSymbolOverlayState extends State<MapSymbolOverlay>
           ),
         );
       }
+      final livePoint =
+          usesDefaultText &&
+          usesDefaultIcon &&
+          _positions._livePositions != null &&
+          defaults?.textContent?.placement == DefaultTextPlacement.point &&
+          canMovePointText(symbol.data);
       final defaultText = !textInBounds || !usesDefaultText
           ? null
           : skipsHiddenDefaults
           ? !symbol.data.textPlaced || symbol.data.text.isEmpty
                 ? null
                 : const SizedBox.shrink()
+          : livePoint
+          ? defaults!.textContent!.widget
           : defaults!.text;
       final textWidget = !textInBounds
           ? null
@@ -402,6 +410,9 @@ class _MapSymbolOverlayState extends State<MapSymbolOverlay>
             fadeIn: symbol.fadeIn,
             interactive: !usesDefaultText,
             exposesSemantics: !usesDefaultText || !excludesDefaultSemantics,
+            point: livePoint
+                ? _PointPlacement(symbol, defaults!.textScale.ratio)
+                : null,
             child: textWidget,
           ),
         );

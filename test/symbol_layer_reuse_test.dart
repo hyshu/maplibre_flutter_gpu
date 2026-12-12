@@ -196,7 +196,10 @@ Widget _layer(
   iconBuilder: iconBuilder,
 );
 
-const _reuseFlag = bool.fromEnvironment('MAPLIBRE_REUSE_SYMBOL_LAYERS');
+const _reuseFlag = bool.fromEnvironment(
+  'MAPLIBRE_REUSE_SYMBOL_LAYERS',
+  defaultValue: true,
+);
 
 void _testWidgets(
   String description,
@@ -460,6 +463,40 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
   }, skip: !_reuseFlag);
+
+  _testWidgets(
+    'rotated point text follows live transforms until pixel alignment changes',
+    (tester) async {
+      final scene = _Scene()
+        ..publish([
+          _label(transform: const LabelAffineTransform(xy: .2)),
+        ], settleFade: true);
+      final relayout = ChangeNotifier();
+      addTearDown(relayout.dispose);
+      await tester.pumpWidget(_view(_layer(scene, relayout)));
+      final original = tester.widget<MapSymbolOverlay>(_overlay(1));
+      final render = symbolTextRender(tester, 'A');
+      expect(render.getTransformTo(null).entry(1, 0), closeTo(.2, 1e-6));
+
+      scene.publish([
+        _label(x: 110, transform: const LabelAffineTransform(xy: .6)),
+      ]);
+      await tester.pumpWidget(_view(_layer(scene, relayout)));
+      expect(tester.widget<MapSymbolOverlay>(_overlay(1)), same(original));
+      expect(symbolTextRender(tester, 'A'), same(render));
+      expect(render.getTransformTo(null).entry(1, 0), closeTo(.6, 1e-6));
+      expect(tester.getCenter(symbolTextBlock('A')), const Offset(110, 70));
+
+      scene.publish([_label()]);
+      await tester.pumpWidget(_view(_layer(scene, relayout)));
+      expect(
+        tester.widget<MapSymbolOverlay>(_overlay(1)),
+        isNot(same(original)),
+      );
+      expect(symbolTextRender(tester, 'A').getTransformTo(null).entry(1, 0), 0);
+    },
+    skip: !_reuseFlag,
+  );
 
   _testWidgets(
     'visual changes and reordered membership replace child configuration',

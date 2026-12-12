@@ -11,7 +11,10 @@ import 'symbol_profile_counters.dart';
 /// Whether Android symbol strata may retain an unchanged default overlay.
 @internal
 bool get symbolLayerReuseEnabled =>
-    const bool.fromEnvironment('MAPLIBRE_REUSE_SYMBOL_LAYERS') &&
+    const bool.fromEnvironment(
+      'MAPLIBRE_REUSE_SYMBOL_LAYERS',
+      defaultValue: true,
+    ) &&
     defaultTargetPlatform == TargetPlatform.android;
 
 bool get _diagnosticsEnabled =>
@@ -22,7 +25,8 @@ bool get _diagnosticsEnabled =>
 /// Owns one symbol overlay and its live position notifications. Internal.
 ///
 /// Symbols must be immutable snapshots from [labels] for [layerIndex]. A reused
-/// child keeps its original snapshot. Only anchors may come from newer frames.
+/// child keeps its original snapshot. Anchors and non-aligned point text
+/// transforms follow the live placements.
 /// Custom builders always receive a normally updated overlay.
 @internal
 class const MapSymbolLayer({
@@ -227,7 +231,7 @@ _ReuseMiss? _reuseMiss(MapSymbolLayer previous, MapSymbolLayer current) {
         (left.iconPos == null) != (right.iconPos == null) ||
         !identical(left.icon, right.icon) ||
         !identical(left.spriteAtlas, right.spriteAtlas) ||
-        !_sameContent(left.data, right.data)) {
+        !_sameContent(left.data, right.data, hasIcon: left.icon != null)) {
       return _ReuseMiss.symbols;
     }
   }
@@ -236,7 +240,7 @@ _ReuseMiss? _reuseMiss(MapSymbolLayer previous, MapSymbolLayer current) {
 
 // Native snapshots own immutable placement data. Geographic anchors and native
 // center offsets are read through the live source rather than this content.
-bool _sameContent(LabelData a, LabelData b) =>
+bool _sameContent(LabelData a, LabelData b, {required bool hasIcon}) =>
     identical(a, b) ||
     a.crossTileId == b.crossTileId &&
         a.tileWrap == b.tileWrap &&
@@ -303,8 +307,9 @@ bool _sameContent(LabelData a, LabelData b) =>
         _sameNumber(a.textTranslateY, b.textTranslateY) &&
         _sameNumber(a.iconTranslateX, b.iconTranslateX) &&
         _sameNumber(a.iconTranslateY, b.iconTranslateY) &&
-        _sameTransform(a.textTransform, b.textTransform) &&
-        _sameTransform(a.iconTransform, b.iconTransform) &&
+        (_sameTransform(a.textTransform, b.textTransform) ||
+            canMovePointText(a) && canMovePointText(b)) &&
+        (!hasIcon || _sameTransform(a.iconTransform, b.iconTransform)) &&
         listEquals(a.textFonts, b.textFonts) &&
         _sameSections(a.textSections, b.textSections) &&
         _sameSections(a.visualTextSections, b.visualTextSections) &&

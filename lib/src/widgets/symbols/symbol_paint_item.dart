@@ -14,6 +14,7 @@ class const _SymbolPaintItem({
 
   /// Whether the child can contribute semantics nodes.
   required final bool exposesSemantics,
+  final _PointPlacement? point,
   required final Widget child,
 }) {
   static int compare(_SymbolPaintItem left, _SymbolPaintItem right) {

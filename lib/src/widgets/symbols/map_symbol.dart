@@ -86,6 +86,21 @@ typedef SymbolWidgetBuilder = Widget? Function(
   MapSymbol symbol,
 );
 
+/// Whether the batch can update placement without changing text shaping.
+///
+/// Crossing the identity transform can change pixel alignment and requires
+/// rebuilding the label. Path and vertical text own their glyph transforms.
+@internal
+bool canMovePointText(LabelData data) {
+  final matrix = data.textTransform;
+
+  return data.textPlaced &&
+      data.textOpacity > 0 &&
+      !data.alongLine &&
+      !data.vertical &&
+      (matrix.xx != 1 || matrix.xy != 0 || matrix.yx != 0 || matrix.yy != 1);
+}
+
 /// Live keyed positions used by the map's position-only symbol updates.
 ///
 /// Implementations keep the immutable visual snapshot separate from current
