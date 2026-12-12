@@ -21,6 +21,7 @@ values except for paint attributes copied unchanged.
 | 2 | 44 | 56 | The same fill-extrusion fields followed by 32 paint bytes |
 | 3 | 8 | 24 | Two signed line position fields and four unsigned data bytes |
 | 4 | 8 | 12 | Three numeric floats containing byte groups 0–2, 3–5, and 6–7 |
+| 5 | 44 | 40 | Fill-extrusion fields followed by 16 height and base bytes when color is uniform |
 
 Layout 4 treats each byte group as a little-endian unsigned integer. Its values
 are at most `0xffffff`, so float32 preserves every input bit without NaN or
