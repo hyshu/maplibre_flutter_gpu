@@ -1,7 +1,9 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/src/frame/draw_flags.dart';
+import 'package:maplibre_flutter_gpu/src/widgets/map_gpu_painter.dart';
 
 import 'support/source_files.dart';
 
@@ -55,15 +57,31 @@ void main() {
   );
 
   test('only isolated strata in a single native pass discard attachments', () {
-    final painter = File('lib/src/widgets/map_gpu_painter.dart')
-        .readAsStringSync()
-        .replaceAll(RegExp(r'\s+'), ' ');
-    expect(
-      painter,
-      contains(
-        'discardDepthStencil: !hasGpuCallback && !submitEachRenderPass && layerRanges.length == 1',
-      ),
+    ({bool discard, bool transient}) policy({
+      TargetPlatform platform = TargetPlatform.iOS,
+      bool callback = false,
+      bool separate = false,
+      int strata = 1,
+    }) => gpuDepthStencilPolicy(
+      platform: platform,
+      hasGpuCallback: callback,
+      submitEachRenderPass: separate,
+      stratumCount: strata,
     );
+
+    const retain = (discard: false, transient: false);
+    expect(policy(callback: true), retain);
+    expect(policy(separate: true), retain);
+    expect(policy(strata: 2), retain);
+    for (final platform in TargetPlatform.values) {
+      expect(policy(platform: platform), (
+        discard: true,
+        transient: platform == TargetPlatform.iOS,
+      ));
+    }
+  });
+
+  test('logical passes can discard both aspects in a single native pass', () {
     final renderer = SourceFiles.renderer;
     expect(
       renderer,

@@ -298,7 +298,7 @@ void main() {
       contains('initialDepthStencilTexture: depthStencilTexture'),
     );
     expect(painter, contains('on DepthStencilAttachmentError catch (error)'));
-    expect(painter, contains('gpuRenderer.disableDepthStencil(error.cause)'));
+    expect(painter, contains('gpuRenderer.retryDepthStencilTexture('));
     expect(painter, contains('if (depthStencilTexture == null) rethrow;'));
 
     expect(renderer, contains('var colorInitialized = false;'));

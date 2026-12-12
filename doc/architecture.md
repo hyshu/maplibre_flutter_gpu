@@ -46,6 +46,19 @@ file sets in `test/support/source_files.dart`. Update the relevant set when
 moving its implementation. `tool/ci/quality.sh` runs package tests, coverage,
 formatting, and analysis across the repository.
 
+## Depth and stencil storage
+
+A single GPU stratum without custom GPU callbacks can discard its depth and
+stencil contents at the end of a native pass. On iOS this pass uses a
+transient attachment. Its first logical pass clears both aspects, including
+when the frame only clears the surface. Later logical passes share the same
+native pass. The attachment is never sampled or stored.
+
+Multiple strata, custom GPU callbacks and separate pass submissions use
+private storage. If transient allocation or pass creation fails synchronously,
+the renderer retries with private storage and retains that choice. A private
+attachment failure selects the existing fallback without depth or stencil.
+
 ## Tile batching
 
 MapLibre exports one draw command per tile and layer, each clipped by a stencil

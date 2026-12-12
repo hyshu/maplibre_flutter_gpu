@@ -182,12 +182,24 @@ class GpuFrameRenderer {
     return _commandLayerIndices;
   }
 
-  /// Selects the process-wide fallback after a rejected depth/stencil pass.
-  void disableDepthStencil(Object error) => _replay.disableDepthStencil(error);
+  /// Returns the attachment for the frame, or null if depth is unavailable.
+  /// Use [transient] only when one native pass clears and discards both aspects.
+  gpu.Texture? prepareDepthStencilTexture(
+    gpu.Texture colorTexture, {
+    bool transient = false,
+  }) => _replay.prepareDepthStencilTexture(colorTexture, transient: transient);
 
-  /// Returns the shared attachment used from the frame's first render pass.
-  gpu.Texture? prepareDepthStencilTexture(gpu.Texture colorTexture) =>
-      _replay.prepareDepthStencilTexture(colorTexture);
+  /// Retries a rejected transient attachment with private storage. A rejected
+  /// private attachment disables depth and stencil and returns null.
+  gpu.Texture? retryDepthStencilTexture(
+    gpu.Texture colorTexture,
+    gpu.Texture rejected,
+    Object error,
+  ) => _replay.retryDepthStencilTexture(
+    colorTexture,
+    rejected.storageMode,
+    error,
+  );
 
   /// Refreshes one native frame and reuses its persistent graph when safe.
   ///
