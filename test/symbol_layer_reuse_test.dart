@@ -215,18 +215,24 @@ void _testWidgets(
 }, skip: skip);
 
 void main() {
-  test('reuse flag only enables the Android path', () {
+  test('reuse flag applies to Android and iOS', () {
     try {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       expect(symbolLayerReuseEnabled, _reuseFlag);
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(symbolLayerReuseEnabled, _reuseFlag);
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       expect(symbolLayerReuseEnabled, isFalse);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
   });
 
-  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+  ]) {
     _testWidgets('direct layer honors the flag and $platform gate', (
       tester,
     ) async {
@@ -239,7 +245,7 @@ void main() {
       final builds = _counter(SymbolProfileCounters.overlayBuilds);
       scene.publish([_label(x: 120)]);
       await tester.pumpWidget(_view(_layer(scene, relayout)));
-      final enabled = _reuseFlag && platform == TargetPlatform.android;
+      final enabled = _reuseFlag && platform != TargetPlatform.macOS;
       expect(
         identical(tester.widget<MapSymbolOverlay>(_overlay(1)), original),
         enabled,

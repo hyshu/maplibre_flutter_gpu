@@ -86,14 +86,15 @@ typedef SymbolWidgetBuilder = Widget? Function(
   MapSymbol symbol,
 );
 
-/// Whether Android symbol strata may retain an unchanged default overlay.
+/// Whether symbol strata may retain an unchanged default overlay.
 @internal
 bool get symbolLayerReuseEnabled =>
     const bool.fromEnvironment(
       'MAPLIBRE_REUSE_SYMBOL_LAYERS',
       defaultValue: true,
     ) &&
-    defaultTargetPlatform == TargetPlatform.android;
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
 
 /// Whether the batch can update placement without changing text shaping.
 ///

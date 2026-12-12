@@ -97,9 +97,9 @@ heatmap, or hillshade commands keeps those commands per tile. Batching is
 enabled by Dart at initialization and can be disabled with
 `--dart-define=MAPLIBRE_TILE_BATCHING=false`.
 
-## Android symbol layer reuse
+## Mobile symbol layer reuse
 
-Android wraps each symbol stratum in `MapSymbolLayer` by default. Set
+Android and iOS wrap each symbol stratum in `MapSymbolLayer` by default. Set
 `--dart-define=MAPLIBRE_REUSE_SYMBOL_LAYERS=false` to disable reuse.
 Other platforms retain the ordinary composition path. Reuse requires
 both exact default builder functions. Custom or wrapped builders and null
@@ -127,7 +127,7 @@ native frame lease.
 
 `--dart-define=MAPLIBRE_SYMBOL_LAYER_REUSE_DIAGNOSTICS=true` separately enables
 cumulative reuse counters in the internal `SymbolProfileCounters` API. It is
-disabled by default and requires Android reuse plus a debug or profile build.
+disabled by default and requires reuse plus a debug or profile build.
 It records wrapper checks, hits, exclusive miss reasons, entry counts,
 baseline mounts and forwarded upstream relayout notifications. Entry counts
 sum the current symbol list length at each decision and include repeated
