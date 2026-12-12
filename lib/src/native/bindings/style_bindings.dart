@@ -285,7 +285,11 @@ mixin MaplibreBridgeStyleBindings {
     if (update == null) {
       if (geojson.contains(0)) throw ArgumentError('Invalid GeoJSON');
 
-      return setGeoJsonSourceJson(sourceId, utf8.decode(geojson));
+      try {
+        return setGeoJsonSourceJson(sourceId, utf8.decode(geojson));
+      } on FormatException {
+        throw ArgumentError('Invalid UTF-8 in GeoJSON');
+      }
     }
 
     return _sendGeoJson(sourceId, (id, callback) {

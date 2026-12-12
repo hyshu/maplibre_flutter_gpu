@@ -605,7 +605,7 @@ MAPLIBRE_API int maplibre_style_set_geojson_bytes_async(
         const std::weak_ptr<StyleSessionState::Update> pending = latest;
         mln::Immutable<mln::style::GeoJSONOptions> options =
             mln::makeMutable<mln::style::GeoJSONOptions>(source.getOptions());
-        auto json = std::make_shared<const std::string>(geojson, length);
+        auto json = std::make_shared<std::string>(geojson, length);
         auto completion = std::make_shared<GeoJSONCompletion>(callback);
         auto weakSource = source.makeWeakPtr();
         void *session = bridge_currentSession();
@@ -614,8 +614,16 @@ MAPLIBRE_API int maplibre_style_set_geojson_bytes_async(
             [json, options, pending]() -> std::shared_ptr<mln::style::GeoJSONData> {
                 if (pending.expired() || json->find('\0') != std::string::npos) return nullptr;
                 try {
-                    mln::style::conversion::Error error;
-                    auto parsed = mln::style::conversion::parseGeoJSON(*json, error);
+                    // The worker owns a mutable copy. Parse strings in place and
+                    // release the JSON tree before building the spatial index.
+                    std::optional<mln::GeoJSON> parsed;
+                    {
+                        mln::JSDocument document;
+                        document.ParseInsitu<rapidjson::kParseValidateEncodingFlag>(json->data());
+                        if (document.HasParseError() || pending.expired()) return nullptr;
+                        mln::style::conversion::Error error;
+                        parsed = mln::style::conversion::convert<mln::GeoJSON>(document, error);
+                    }
                     if (!parsed || pending.expired()) return nullptr;
                     return mln::style::GeoJSONData::create(
                         *parsed, mln::Scheduler::GetSequenced(), options);

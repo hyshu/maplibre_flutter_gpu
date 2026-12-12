@@ -197,6 +197,13 @@ int main() {
                             [](int status) { g_first.store(status); }) == 1);
     MAPLIBRE_TEST_CHECK(awaitStatus(g_first) == -1);
 
+    auto malformed = data;
+    malformed[malformed.find("lonely")] = static_cast<char>(0xff);
+    MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_bytes_async(
+                            "points", malformed.data(), malformed.size(),
+                            [](int status) { g_first.store(status); }) == 1);
+    MAPLIBRE_TEST_CHECK(awaitStatus(g_first) == -1);
+
     const auto smaller = points(12);
     for (const char* superseded : {data.c_str(), R"({"type":"Nope"})"}) {
         // Accept both updates before the owner can receive either parse result.
