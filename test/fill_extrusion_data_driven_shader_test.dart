@@ -53,7 +53,11 @@ void main() {
       'fill_extrusion_depth.frag',
     );
 
-    final vertex = File('shaders/fill_extrusion_dd.vert').readAsStringSync();
+    expect(
+      manifest['FillExtrusionHeightVertex']['file'],
+      'fill_extrusion_height.vert',
+    );
+    final vertex = File('shaders/fill_extrusion_dd.glsl').readAsStringSync();
     final expanded = File('shaders/fill_extrusion_dd_expanded.vert')
         .readAsStringSync();
     expect(vertex, contains('layout(location = 0) in vec2 a_pos;'));
@@ -125,6 +129,8 @@ void main() {
     for (final key in <String>[
       '.fillExtrusion',
       '.fillExtrusionDepth',
+      '.fillExtrusionHeight',
+      '.fillExtrusionHeightDepth',
       '.fillExtrusionDataDriven',
       '.fillExtrusionDataDrivenDepth',
       '.fillExtrusionExpandedDataDriven',

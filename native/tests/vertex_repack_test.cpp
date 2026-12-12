@@ -30,8 +30,9 @@ static void checkConversion(RepackLayout layout,
                             std::size_t inputOffset,
                             std::size_t outputOffset) {
     const bool extrusion = layout != RepackLayout::Line8To24;
-    const std::size_t inputStride = layout == RepackLayout::FillExtrusion44To56 ? 44 : extrusion ? 12 : 8;
-    const std::size_t outputStride = inputStride == 44 ? 56 : 24;
+    const bool constantColor = layout == RepackLayout::FillExtrusion44To40;
+    const std::size_t inputStride = constantColor || layout == RepackLayout::FillExtrusion44To56 ? 44 : extrusion ? 12 : 8;
+    const std::size_t outputStride = constantColor ? 40 : inputStride == 44 ? 56 : 24;
     const auto inputLength = count * inputStride;
     const auto outputLength = count * outputStride;
     std::vector<std::uint8_t> source(inputOffset + inputLength + 16, 0x93);
@@ -92,7 +93,7 @@ static void checkConversion(RepackLayout layout,
                                 std::bit_cast<std::uint32_t>(expected[vertex][component]));
         }
         if (inputStride == 44) {
-            MAPLIBRE_TEST_CHECK(std::memcmp(output + 24, source.data() + inputOffset + vertex * 44 + 12, 32) == 0);
+            MAPLIBRE_TEST_CHECK(std::memcmp(output + 24, source.data() + inputOffset + vertex * 44 + 12, outputStride - 24) == 0);
         }
     }
 }
@@ -164,9 +165,9 @@ static void checkInvalidInput() {
         MAPLIBRE_TEST_CHECK(source == originalSource);
         MAPLIBRE_TEST_CHECK(destination == originalDestination);
     };
-    for (const std::uint32_t layout : {1u, 2u, 3u, 4u}) {
-        const std::size_t inputStride = layout == 1 ? 12 : layout == 2 ? 44 : 8;
-        const std::size_t outputStride = layout == 2 ? 56 : layout == 4 ? 12 : 24;
+    for (const std::uint32_t layout : {1u, 2u, 3u, 4u, 5u}) {
+        const std::size_t inputStride = layout == 1 ? 12 : (layout == 2 || layout == 5) ? 44 : 8;
+        const std::size_t outputStride = layout == 2 ? 56 : layout == 5 ? 40 : layout == 4 ? 12 : 24;
         MAPLIBRE_TEST_CHECK(maplibre_repack_vertices_v1(layout, nullptr, 0, 0, nullptr, 0) == 1);
         reject(layout, nullptr, inputStride, 1, destination.data(), outputStride);
         reject(layout, source.data(), inputStride, 1, nullptr, outputStride);
@@ -182,7 +183,7 @@ static void checkInvalidInput() {
         reject(layout, reinterpret_cast<const void*>(wrapped), inputStride, 1, destination.data(), outputStride);
         reject(layout, source.data(), inputStride, 1, reinterpret_cast<void*>(wrapped), outputStride);
     }
-    for (const std::uint32_t layout : {0u, 5u, std::numeric_limits<std::uint32_t>::max()}) {
+    for (const std::uint32_t layout : {0u, 6u, std::numeric_limits<std::uint32_t>::max()}) {
         reject(layout, source.data(), source.size(), 1, destination.data(), destination.size(), 0);
         reject(layout, nullptr, 0, 0, nullptr, 0, 0);
     }
@@ -218,7 +219,7 @@ static void checkInvalidInput() {
 
 int main() {
     for (const auto layout : {RepackLayout::FillExtrusion12To24, RepackLayout::FillExtrusion44To56,
-                              RepackLayout::Line8To24}) {
+                              RepackLayout::FillExtrusion44To40, RepackLayout::Line8To24}) {
         for (const std::size_t inputOffset : {0u, 1u, 2u, 3u}) {
             for (const std::size_t outputOffset : {0u, 1u, 2u, 3u}) {
                 checkConversion(layout, 17, inputOffset, outputOffset);

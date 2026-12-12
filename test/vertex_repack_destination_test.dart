@@ -67,7 +67,9 @@ void main() {
         vertexCount: 1,
         sourceStride: 44,
         shader: ShaderType.fillExtrusion,
-        flags: DrawCommandFlags.fillExtrusionDataDriven,
+        flags:
+            DrawCommandFlags.fillExtrusionDataDriven |
+            DrawCommandFlags.fillExtrusionColorDataDriven,
         destination: destination,
         scratch: scratch,
       );

@@ -153,6 +153,7 @@ final class VertexUploadStaging {
       final layout = switch ((shader, sourceStride, targetStride)) {
         (ShaderType.fillExtrusion, 12, 24) => 1,
         (ShaderType.fillExtrusion, 44, 56) => 2,
+        (ShaderType.fillExtrusion, 44, 40) => 5,
         (ShaderType.fillOutlineTriangulated, 8, 24) => 3,
         (_, 8, 24) when isLineShader(shader) => 3,
         (ShaderType.fillOutlineTriangulated, 8, 12) => 4,

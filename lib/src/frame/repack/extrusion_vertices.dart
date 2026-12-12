@@ -32,7 +32,7 @@ Uint8List _repackFillExtrusionVertices(
 
     if (copyPaintWords &&
         sourceStride == 44 &&
-        targetStride == 56 &&
+        (targetStride == 40 || targetStride == 56) &&
         source.offsetInBytes % 4 == 0) {
       final sourceWords = Uint32List.view(
         source.buffer,
@@ -47,7 +47,7 @@ Uint8List _repackFillExtrusionVertices(
       for (var vertex = 0; vertex < vertexCount; vertex += 1) {
         final sourceHalf = vertex * 22;
         final sourceWord = vertex * 11;
-        final targetWord = vertex * 14;
+        final targetWord = vertex * targetFloatsPerVertex;
         output[targetWord] = signed[sourceHalf].toDouble();
         output[targetWord + 1] = signed[sourceHalf + 1].toDouble();
         output[targetWord + 2] = unsigned[sourceHalf + 2].toDouble();
@@ -59,6 +59,7 @@ Uint8List _repackFillExtrusionVertices(
         outputWords[targetWord + 7] = sourceWords[sourceWord + 4];
         outputWords[targetWord + 8] = sourceWords[sourceWord + 5];
         outputWords[targetWord + 9] = sourceWords[sourceWord + 6];
+        if (targetStride == 40) continue;
         outputWords[targetWord + 10] = sourceWords[sourceWord + 7];
         outputWords[targetWord + 11] = sourceWords[sourceWord + 8];
         outputWords[targetWord + 12] = sourceWords[sourceWord + 9];

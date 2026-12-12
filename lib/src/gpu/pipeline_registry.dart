@@ -382,10 +382,23 @@ const _pipelineSpecs = <RenderPipelineKey, PipelineSpec>{
     colorRamp: false,
     batch: false,
   ),
-  // These fill-extrusion pipelines read the packed 12-byte or 44-byte Command
-  // Export vertices.
+  // Uniform colors need no per-vertex color ranges in the height layout.
   .fillExtrusion: (
     vertex: 'FillExtrusionVertex',
+    fragment: 'FillExtrusionFragment',
+    drawable: _fillExtrusionDrawable,
+    vertexProps: _fillExtrusionProps,
+    fragmentProps: null,
+    tileProps: null,
+    fragmentDrawable: false,
+    vertexTileProps: false,
+    mapGlobal: false,
+    image: false,
+    colorRamp: false,
+    batch: false,
+  ),
+  .fillExtrusionHeight: (
+    vertex: 'FillExtrusionHeightVertex',
     fragment: 'FillExtrusionFragment',
     drawable: _fillExtrusionDrawable,
     vertexProps: _fillExtrusionProps,
@@ -414,6 +427,20 @@ const _pipelineSpecs = <RenderPipelineKey, PipelineSpec>{
   ),
   .fillExtrusionDepth: (
     vertex: 'FillExtrusionVertex',
+    fragment: 'FillExtrusionDepthFragment',
+    drawable: _fillExtrusionDrawable,
+    vertexProps: _fillExtrusionProps,
+    fragmentProps: null,
+    tileProps: null,
+    fragmentDrawable: false,
+    vertexTileProps: false,
+    mapGlobal: false,
+    image: false,
+    colorRamp: false,
+    batch: false,
+  ),
+  .fillExtrusionHeightDepth: (
+    vertex: 'FillExtrusionHeightVertex',
     fragment: 'FillExtrusionDepthFragment',
     drawable: _fillExtrusionDrawable,
     vertexProps: _fillExtrusionProps,
@@ -676,6 +703,8 @@ class MapPipelineRegistry(final gpu.ShaderLibrary _shaderLibrary) {
   void prewarmFillExtrusionPipelines() {
     this[.fillExtrusion];
     this[.fillExtrusionDepth];
+    this[.fillExtrusionHeight];
+    this[.fillExtrusionHeightDepth];
     this[.fillExtrusionDataDriven];
     this[.fillExtrusionDataDrivenDepth];
     this[.fillExtrusionExpandedDataDriven];
