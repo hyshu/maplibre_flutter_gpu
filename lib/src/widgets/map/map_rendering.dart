@@ -64,6 +64,17 @@ extension _MapRendering on _MapLibreMapState {
   void _onProgrammaticCameraChange() {
     if (!mounted || !_initialized) return;
     _gestures.stopFling();
+    // Start the first idle render before vsync. Further changes share the
+    // scheduled frame, which remains responsible for adopting the snapshot.
+    if (!_programmaticCameraIdlePending &&
+        _rendered &&
+        _renders.isRenderingAllowed &&
+        !_renders.isRepaintPending &&
+        !_applyingFrameSnapshot &&
+        _pendingFrameSnapshot == null &&
+        _bridge.supportsAsyncRendering) {
+      _bridge.renderFrameAsync();
+    }
     _programmaticCameraIdlePending = true;
     // Coalesce camera updates and native render requests into one frame.
     _renders.scheduleNativeRender(force: true);
