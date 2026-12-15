@@ -93,7 +93,7 @@ class MapRenderFreeze extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(context) => ListenableBuilder(
     listenable: controller,
     child: _MapFreezeSurface(controller: controller, child: child),
     builder: (context, child) => MapRenderPauseScope(

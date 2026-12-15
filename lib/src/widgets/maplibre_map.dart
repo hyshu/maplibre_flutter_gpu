@@ -2,8 +2,8 @@ import 'dart:async' show Completer, unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, listEquals;
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Priority, SchedulerBinding;
+import 'package:flutter/widgets.dart';
 
 import '../controller/maplibre_map_controller.dart';
 import '../controller/style_resolver.dart';
@@ -150,7 +150,7 @@ class MapLibreMap extends StatefulWidget {
     this.attributionButtonBuilder = MapLibreMap.defaultAttributionButtonBuilder,
     this.attributionDialogBuilder = MapLibreMap.defaultAttributionDialogBuilder,
     this.scaleControlBuilder = MapLibreMap.defaultScaleControlBuilder,
-    this.foregroundLoadColor = Colors.transparent,
+    this.foregroundLoadColor = const Color(0x00000000),
     this.loadingBuilder = MapLibreMap.defaultLoadingBuilder,
     this.errorBuilder = MapLibreMap.defaultErrorBuilder,
     this.symbolIconBuilder = MapLibreMap.defaultSymbolIconBuilder,
@@ -624,7 +624,7 @@ class MapLibreMap extends StatefulWidget {
   /// can interpret or ignore it. If this is null, the default builder returns an
   /// empty widget.
   ///
-  /// Defaults to [Colors.transparent].
+  /// Defaults to transparent.
   final Color? foregroundLoadColor;
 
   /// The builder used while the active style is loading.

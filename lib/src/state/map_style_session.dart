@@ -27,7 +27,7 @@ class MapStyleSession<A extends Object>({
   /// cannot signal readiness. Only one startup pump may wait at a time.
   Future<void> waitForStartupFrame() async {
     if (_loaded || _disposed) {
-      await Future<void>.delayed(Duration.zero);
+      await Future.pause();
 
       return;
     }

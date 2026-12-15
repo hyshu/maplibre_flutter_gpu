@@ -426,7 +426,7 @@ mixin _CameraController on _ControllerBinding {
 
         return true;
       }
-      await Future<void>.delayed(const Duration(milliseconds: 16));
+      await Future.pause(const Duration(milliseconds: 16));
     }
     return !_disposed &&
         !_renderingPaused &&

@@ -1,10 +1,10 @@
 import 'dart:async' show unawaited;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_tv_map_explorer_example/tv_city.dart';
 import 'package:maplibre_flutter_tv_map_explorer_example/tv_map_controls.dart';
+import 'package:material_ui/material_ui.dart';
 
 class _Commands {
   final visits = <TvCity>[];

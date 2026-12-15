@@ -73,23 +73,25 @@ extension _MapStyle on _MapLibreMapState {
   }
 
   void _scheduleIdlePipelineWarmup(List<RenderPipelineKey> pending) {
-    SchedulerBinding.instance.scheduleTask(() {
-      final renderer = _gpuRenderer;
-      if (!mounted ||
-          !_initialized ||
-          renderer == null ||
-          !identical(_pipelineWarmup, pending) ||
-          pending.isEmpty) {
-        return;
-      }
-      renderer.createPipeline(pending.removeLast());
-      if (pending.isEmpty) {
-        _pipelineWarmup = null;
+    unawaited(
+      SchedulerBinding.instance.scheduleTask<void>(() {
+        final renderer = _gpuRenderer;
+        if (!mounted ||
+            !_initialized ||
+            renderer == null ||
+            !identical(_pipelineWarmup, pending) ||
+            pending.isEmpty) {
+          return;
+        }
+        renderer.createPipeline(pending.removeLast());
+        if (pending.isEmpty) {
+          _pipelineWarmup = null;
 
-        return;
-      }
-      _scheduleIdlePipelineWarmup(pending);
-    }, Priority.idle);
+          return;
+        }
+        _scheduleIdlePipelineWarmup(pending);
+      }, Priority.idle),
+    );
   }
 
   void _loadSpriteAtlas(String styleSource, {required String baseStyleUrl}) {

@@ -2,13 +2,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 import 'package:maplibre_flutter_gpu/src/native/frame_metadata.dart';
 import 'package:maplibre_flutter_gpu/src/state/user_location_projection.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/user_location_overlay.dart';
+import 'package:material_ui/material_ui.dart';
 
 MapFrameState _frame({
   double zoom = 16,
