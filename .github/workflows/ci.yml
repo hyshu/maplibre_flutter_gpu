@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
+    types: [opened, synchronize, reopened, converted_to_draft, ready_for_review, labeled, unlabeled, edited]
   push:
     branches:
       - main
@@ -34,11 +34,23 @@ jobs:
       - name: Check out source and PR history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ github.event.pull_request.draft && 1 || 0 }}
           persist-credentials: false
 
       - name: Test CI selection and required checks
         run: python3 -m unittest discover -s tool/ci -p 'test_*ci.py'
+
+      - name: Set up Dart for draft formatting
+        if: github.event.pull_request.draft
+        uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1
+        with:
+          sdk: 3.14.3
+
+      - name: Check Dart formatting
+        if: github.event.pull_request.draft
+        run: |
+          git ls-files -z -- '*.dart' |
+            xargs -0 dart format --language-version=3.13 --output=none --set-exit-if-changed
 
       - name: Select required jobs
         id: plan
