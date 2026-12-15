@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_map_layers_example/heatmap_controls.dart';
 import 'package:maplibre_flutter_map_layers_example/heatmap_style.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() => testWidgets(
   'sliders commit on release and switches preserve paint settings',

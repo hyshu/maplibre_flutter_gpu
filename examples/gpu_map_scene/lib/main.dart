@@ -1,9 +1,9 @@
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'building_clearance_renderer.dart';
 import 'gpu/map_scene_renderer.dart';

@@ -1,8 +1,8 @@
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'heatmap_controls.dart';
 import 'heatmap_style.dart';

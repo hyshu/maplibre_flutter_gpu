@@ -1,7 +1,7 @@
 /// @docImport '../map_controls.dart';
 library;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// A corner of the map viewport where a control can be placed.
 ///

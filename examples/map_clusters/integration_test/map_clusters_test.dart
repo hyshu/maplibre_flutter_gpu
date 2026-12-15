@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -10,6 +9,7 @@ import 'package:maplibre_flutter_map_clusters_example/cluster_bubble.dart';
 import 'package:maplibre_flutter_map_clusters_example/cluster_controls.dart';
 import 'package:maplibre_flutter_map_clusters_example/cluster_style.dart';
 import 'package:maplibre_flutter_map_clusters_example/main.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();

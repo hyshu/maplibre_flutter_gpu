@@ -14,6 +14,7 @@ dependencies:
     path: ../../..
   visual_e2e_shared:
     path: ../shared
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_gpu:

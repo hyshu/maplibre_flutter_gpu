@@ -468,7 +468,7 @@ class _TickingChildState extends State<_TickingChild>
   }
 
   @override
-  Widget build(BuildContext context) => const SizedBox.expand();
+  Widget build(context) => const SizedBox.expand();
 
   @override
   void dispose() {

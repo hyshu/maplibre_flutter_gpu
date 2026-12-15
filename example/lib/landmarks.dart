@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'dart:ui';
+
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 
 /// World landmark displayed as a regular Flutter widget above the map.

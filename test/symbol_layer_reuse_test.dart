@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/src/labels/label_data.dart';
 import 'package:maplibre_flutter_gpu/src/labels/label_source.dart';
@@ -15,6 +14,7 @@ import 'package:maplibre_flutter_gpu/src/widgets/symbols/map_symbol.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/symbols/map_symbol_layer.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/symbols/symbol_overlay.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/symbols/symbol_profile_counters.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/symbol_finders.dart';
 
@@ -147,7 +147,7 @@ class _CustomChild extends StatefulWidget {
 
 class _CustomChildState extends State<_CustomChild> {
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(context) => GestureDetector(
     key: const ValueKey('custom-label'),
     onTap: widget.onTap,
     behavior: HitTestBehavior.opaque,

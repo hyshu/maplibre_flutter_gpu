@@ -7,7 +7,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +14,7 @@ import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart' as gpu;
 import 'package:maplibre_flutter_gpu/src/gpu/gpu_profile_counters.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/symbols/default_symbol_builders.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/symbols/symbol_profile_counters.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:visual_e2e_shared/visual_e2e_shared.dart';
 
 const _output = String.fromEnvironment('MAP_PROBE_OUTPUT');

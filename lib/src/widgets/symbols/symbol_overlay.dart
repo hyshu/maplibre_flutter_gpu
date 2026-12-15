@@ -3,9 +3,9 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/widgets.dart';
 
 import '../../labels/label_data.dart';
 import '../../sprites/sprite_atlas.dart';

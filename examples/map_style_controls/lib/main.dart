@@ -1,8 +1,8 @@
 import 'dart:async' show unawaited;
 
-import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'location_tracker.dart';
 import 'style_layer_groups.dart';

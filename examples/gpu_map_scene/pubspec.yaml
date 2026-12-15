@@ -15,6 +15,7 @@ dependencies:
   hooks: ^2.0.2
   maplibre_flutter_gpu:
     path: ../../
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_test:

@@ -169,7 +169,7 @@ class _MapSymbolLayerState extends State<MapSymbolLayer> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(context) {
     _replacementPending = false;
 
     return _child;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'hillshade_style.dart';
 
@@ -36,6 +36,7 @@ class HillshadeControls extends StatelessWidget {
         initialValue: settings.method,
         decoration: const InputDecoration(labelText: 'Shading method'),
         isExpanded: true,
+        enabled: enabled,
         items: const [
           DropdownMenuItem(value: 'standard', child: Text('Standard')),
           DropdownMenuItem(value: 'basic', child: Text('Basic')),
@@ -46,13 +47,11 @@ class HillshadeControls extends StatelessWidget {
             child: Text('Multidirectional'),
           ),
         ],
-        onChanged: enabled
-            ? (value) {
-                if (value != null) {
-                  onCommitted(settings.copyWith(method: value));
-                }
-              }
-            : null,
+        onChanged: (value) {
+          if (value != null) {
+            onCommitted(settings.copyWith(method: value));
+          }
+        },
       ),
       const SizedBox(height: 16),
       _slider(

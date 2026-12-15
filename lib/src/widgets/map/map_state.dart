@@ -147,7 +147,7 @@ class _MapLibreMapState extends State<MapLibreMap>
       initialized: _initialized,
     );
     if (!_initialized) {
-      if (!_initializing) _initMap();
+      if (!_initializing) unawaited(_initMap());
 
       return;
     }

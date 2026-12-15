@@ -1,10 +1,10 @@
 import 'dart:collection' show ListBase;
 
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/symbols/map_symbol.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'support/symbol_finders.dart';
 import 'support/symbol_fixtures.dart';
