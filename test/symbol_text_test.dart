@@ -32,7 +32,7 @@ void main() {
     expect(reverse.every((glyph) => glyph.angle.abs() <= math.pi / 2), isTrue);
   });
 
-  test('cached glyph centers follow scale and fit shorter paths', () {
+  test('cached glyph centers keep their spacing at each scale', () {
     final advances = PathGlyphAdvances([10, double.nan, 30]);
     const path = [Offset.zero, Offset(80, 0)];
     List<double> centers(double scale) => [
@@ -40,10 +40,23 @@ void main() {
     ];
 
     expect(centers(1), [25, 30, 45]);
-    expect(centers(3), [10, 20, 50]);
+    expect(centers(3), isEmpty);
     expect(centers(.5), [32.5, 35, 42.5]);
     expect(centers(0), isEmpty);
     expect(centers(double.nan), isEmpty);
+  });
+
+  test('line labels require both outer centers to fit around the anchor', () {
+    final advances = PathGlyphAdvances([12, 12, 12, 12, 12]);
+    const short = [Offset.zero, Offset(6, 8)];
+    expect(advances.layout(short), isEmpty);
+    const asymmetric = [Offset(-20, 0), Offset.zero, Offset(100, 0)];
+    expect(advances.layout(asymmetric, anchor: Offset.zero), isEmpty);
+    const road = [Offset(-24, 0), Offset.zero, Offset(80, 0)];
+    for (final path in [road, road.reversed.toList()]) {
+      final glyphs = advances.layout(path, anchor: Offset.zero);
+      expect(glyphs.map((glyph) => glyph.position.dx), [-24, -12, 0, 12, 24]);
+    }
   });
 
   test('line glyph layout advances across many path segments', () {

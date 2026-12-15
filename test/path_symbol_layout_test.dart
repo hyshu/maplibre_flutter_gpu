@@ -7,6 +7,14 @@ import 'package:maplibre_flutter_gpu/src/widgets/symbols/default_symbol_builders
 import 'support/symbol_fixtures.dart';
 
 void main() {
+  testWidgets('a short road hides glyphs and their semantics', (tester) async {
+    await tester.pumpWidget(_pathLabel(bend: 0, text: 'A very long road name'));
+    expect(find.byType(SymbolGlyphRun), findsNothing);
+    expect(find.bySemanticsLabel('A very long road name'), findsNothing);
+    await tester.pumpWidget(_pathLabel(bend: 0));
+    expect(find.byType(SymbolGlyphRun), findsOneWidget);
+  });
+
   testWidgets('path offsets repaint and move hit tests and semantics', (
     tester,
   ) async {

@@ -199,8 +199,8 @@ void main() {
     expect(placement, isNot(contains('const auto& line = symbol.line();')));
     expect(placement, contains('std::vector<Point<float>> projectedPath;'));
     expect(
-      placement,
-      contains('textAlongLine && textGeometry.path.size() < 2'),
+      'projectTextLine(textGeometry.path,'.allMatches(placement),
+      hasLength(2),
     );
     expect(
       placement,
