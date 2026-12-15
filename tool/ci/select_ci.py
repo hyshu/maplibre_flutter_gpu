@@ -209,11 +209,15 @@ def main():
         parser.error("--event-name or GITHUB_EVENT_NAME is required")
     try:
         paths, labels = [], []
+        draft = False
         if args.event_name == "pull_request":
             if not args.event_path:
                 raise ValueError("Pull request event data is required")
-            paths, labels = pull_request_changes(json.loads(Path(args.event_path).read_text()))
-        jobs = select_jobs(paths, labels, args.event_name)
+            event = json.loads(Path(args.event_path).read_text())
+            draft = event["pull_request"].get("draft") is True
+            if not draft:
+                paths, labels = pull_request_changes(event)
+        jobs = dict.fromkeys(ALL_JOBS, False) if draft else select_jobs(paths, labels, args.event_name)
         encoded = json.dumps(jobs, separators=(",", ":"))
         if output_path := os.environ.get("GITHUB_OUTPUT"):
             with open(output_path, "a", encoding="utf-8") as output:
@@ -229,6 +233,7 @@ def main():
             with open(summary_path, "a", encoding="utf-8") as summary:
                 summary.write(
                     f"### CI selection\n\nSelected: {selected}\n\nSkipped: {skipped}\n\n"
+                    "Draft PRs run selection tests and formatting only. Labels apply when ready. "
                     "Non-PR events and unknown changes run full CI. Labels only add jobs. "
                     "Artifact dependencies are included automatically.\n\n"
                     "<details><summary>Changed paths and requested checks</summary>\n\n"

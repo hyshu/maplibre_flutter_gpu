@@ -23,6 +23,22 @@ class SelectionTests(unittest.TestCase):
                 self.assertTrue(all(plan[dependency] for dependency in dependencies))
         return {job for job, enabled in plan.items() if enabled}
 
+    def test_draft_defers_full_label_until_ready(self):
+        with tempfile.TemporaryDirectory() as directory:
+            event = Path(directory) / "event.json"
+            sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+            pr = {"base": {"sha": sha}, "head": {"sha": sha}, "labels": [{"name": "ci:full"}]}
+            for draft in (True, False):
+                pr["draft"] = draft
+                event.write_text(json.dumps({"pull_request": pr}))
+                result = subprocess.check_output(
+                    [sys.executable, str(SCRIPT), "--event-name", "pull_request",
+                     "--event-path", str(event)],
+                    env=dict(os.environ, GITHUB_OUTPUT="", GITHUB_STEP_SUMMARY=""),
+                    text=True,
+                )
+                self.assertEqual(json.loads(result), dict.fromkeys(ALL_JOBS, not draft))
+
     def test_push_and_manual_runs_are_full(self):
         for event in ("push", "workflow_dispatch"):
             with self.subTest(event=event):
