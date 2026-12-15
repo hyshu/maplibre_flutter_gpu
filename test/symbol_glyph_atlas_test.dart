@@ -17,6 +17,7 @@ Widget _pathLabel(
   double bend = 0,
   double textScale = 1,
 }) {
+  final extent = (text.length * 12.0).clamp(100.0, double.infinity);
   final symbol = MapSymbol(
     key: key,
     data: symbolLabel(
@@ -26,9 +27,9 @@ Widget _pathLabel(
       haloA: 1,
       alongLine: true,
       textPath: [
-        const LabelPathPoint(-100, 0),
+        LabelPathPoint(-extent, 0),
         LabelPathPoint(0, bend),
-        const LabelPathPoint(100, 0),
+        LabelPathPoint(extent, 0),
       ],
     ),
     textPos: Offset.zero,

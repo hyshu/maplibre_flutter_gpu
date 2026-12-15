@@ -54,9 +54,8 @@ List<_ShapedGlyph> _shapeGlyphs(
 }
 
 class _PathShape {
-  _PathShape(this.parts, this.glyphs);
+  _PathShape(this.glyphs);
 
-  final List<_SymbolTextPart> parts;
   final List<_ShapedGlyph> glyphs;
   late final advances = PathGlyphAdvances(glyphs.map((glyph) => glyph.advance));
   late final width = glyphs.fold<double>(
@@ -71,12 +70,11 @@ class _PathShape {
 
 // Glyph sizes and advances are in shaped units. The scale ratio converts them
 // to screen space for placement, and each glyph's transform applies it.
-Widget _buildPathText(
+Widget? _buildPathText(
   LabelData data,
   _PathShape shape,
   DefaultTextScale scale,
 ) {
-  final parts = shape.parts;
   final glyphs = shape.glyphs;
   final path = [for (final point in data.textPath) Offset(point.x, point.y)];
   final lineScale = _lineSymbolScale(data.textTransform);
@@ -86,29 +84,11 @@ Widget _buildPathText(
   final advanceScale = _lineAdvanceScale(lineScale, pathAngle) * scale.ratio;
   final placements = shape.advances.layout(
     path,
+    anchor: Offset.zero,
     scale: advanceScale,
     keepUpright: data.textKeepUpright,
   );
-  if (placements.length != glyphs.length) {
-    final fallbackStyle = parts.isEmpty
-        ? TextStyle(fontSize: scale.fontSize, color: data.textColor)
-        : parts.first.style;
-    final fallback = _buildPointText(
-      data,
-      parts,
-      fallbackStyle,
-      scale,
-      pixelAligned: false,
-    );
-
-    return _applyLineSymbolTransform(
-      fallback,
-      data.textTransform,
-      _pathAngle(data.textPath, data.angle, keepUpright: data.textKeepUpright) +
-          data.textRotation,
-      scale.ratio,
-    );
-  }
+  if (placements.isEmpty) return null;
 
   final visualScaleX = lineScale.x.isFinite ? math.max(lineScale.x, 0) : 1.0;
   final visualScaleY = lineScale.y.isFinite ? math.max(lineScale.y, 0) : 1.0;

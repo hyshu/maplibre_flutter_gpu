@@ -15,11 +15,12 @@ class PathGlyphAdvances {
   final _centers = <double>[];
   var _width = 0.0;
 
-  /// Centers the label on a screen-space path, compressing it to fit.
+  /// Places glyphs around [anchor] or the midpoint if the anchor is absent.
   ///
-  /// Returns no placements for a degenerate path or an unusable scale.
+  /// Returns no placements if either outer glyph center falls off the path.
   List<({Offset position, double angle})> layout(
     List<Offset> path, {
+    Offset? anchor,
     double scale = 1,
     bool keepUpright = true,
   }) {
@@ -36,24 +37,30 @@ class PathGlyphAdvances {
     if (points.length < 2) return const [];
 
     var sampler = _MonotonicPathSampler(points);
-    var pathLength = sampler.length;
+    final pathLength = sampler.length;
+    final anchorIndex = anchor == null ? -1 : points.indexOf(anchor);
+    var center = anchorIndex < 0
+        ? pathLength / 2
+        : sampler.segments.take(anchorIndex).fold(0.0, (a, b) => a + b);
     if (pathLength <= 0) return const [];
 
     // Follow the path in the direction that keeps text upright.
-    if (keepUpright && math.cos(sampler.sample(pathLength / 2).angle) < 0) {
+    if (keepUpright && math.cos(sampler.sample(center).angle) < 0) {
       final reversed = points.reversed.toList(growable: false);
       points
         ..clear()
         ..addAll(reversed);
       sampler = _MonotonicPathSampler(points);
-      pathLength = sampler.length;
+      center = pathLength - center;
     }
 
-    final factor = math.min(scale, pathLength / _width);
-    final start = (pathLength - _width * factor) / 2;
-
+    final start = center - _width * scale / 2;
+    if (start + _centers.first * scale < 0 ||
+        start + _centers.last * scale > pathLength) {
+      return const [];
+    }
     return [
-      for (final center in _centers) sampler.sample(start + center * factor),
+      for (final offset in _centers) sampler.sample(start + offset * scale),
     ];
   }
 }

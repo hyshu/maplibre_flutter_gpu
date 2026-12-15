@@ -104,7 +104,10 @@ double _pathAngle(
 }) {
   var angle = fallback;
   if (path.length >= 2) {
-    final middle = (path.length - 1) ~/ 2;
+    final anchor = path.indexWhere((p) => p.x == 0 && p.y == 0);
+    final middle = anchor < 0
+        ? (path.length - 1) ~/ 2
+        : math.min(anchor, path.length - 2);
     final from = path[middle];
     final to = path[middle + 1];
     if (from.x != to.x || from.y != to.y) {

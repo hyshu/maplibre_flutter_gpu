@@ -88,9 +88,18 @@ DefaultSymbolTextContent? buildDefaultSymbolTextContent(
         text: data.visualText,
         sections: visualSections,
       );
-      shape = _PathShape(parts, _shapeGlyphs(parts, data.textDirection, scale));
+      shape = _PathShape(_shapeGlyphs(parts, data.textDirection, scale));
     }
-    text = _buildPathText(data, shape, scale);
+    final run = _buildPathText(data, shape, scale);
+    if (run == null) {
+      // A later zoom can fit the same shape without reshaping the text.
+      return DefaultSymbolTextContent._(
+        widget: const SizedBox.shrink(),
+        placement: .self,
+        pathShape: shape,
+      );
+    }
+    text = run;
     placement = .self;
   } else if (data.vertical) {
     final parts = _symbolTextParts(
