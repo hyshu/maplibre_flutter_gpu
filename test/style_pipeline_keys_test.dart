@@ -75,6 +75,8 @@ void main() {
         RenderPipelineKey.lineSdfDataDriven,
         RenderPipelineKey.fillExtrusion,
         RenderPipelineKey.fillExtrusionDepth,
+        RenderPipelineKey.fillExtrusionHeight,
+        RenderPipelineKey.fillExtrusionHeightDepth,
         RenderPipelineKey.fillExtrusionDataDriven,
         RenderPipelineKey.fillExtrusionDataDrivenDepth,
         RenderPipelineKey.circle,

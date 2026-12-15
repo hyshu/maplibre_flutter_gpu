@@ -46,6 +46,19 @@ file sets in `test/support/source_files.dart`. Update the relevant set when
 moving its implementation. `tool/ci/quality.sh` runs package tests, coverage,
 formatting, and analysis across the repository.
 
+## Depth and stencil storage
+
+A single GPU stratum without custom GPU callbacks can discard its depth and
+stencil contents at the end of a native pass. On iOS this pass uses a
+transient attachment. Its first logical pass clears both aspects, including
+when the frame only clears the surface. Later logical passes share the same
+native pass. The attachment is never sampled or stored.
+
+Multiple strata, custom GPU callbacks and separate pass submissions use
+private storage. If transient allocation or pass creation fails synchronously,
+the renderer retries with private storage and retains that choice. A private
+attachment failure selects the existing fallback without depth or stencil.
+
 ## Tile batching
 
 MapLibre exports one draw command per tile and layer, each clipped by a stencil
@@ -67,20 +80,28 @@ shaders sample the tile mask, a texture holding each tile's clip reference that
 `_TileMaskPass` renders once per native frame from the frame's clipping mask
 commands, and discard fragments outside their tile. MapLibre renders masks
 again mid-frame when a layer group's tiles differ from the masks in the
-stencil, so each run of mask commands gets its own texture and a batched run
-samples the texture of the group that preceded it (`tileMaskGroupsFor`). The
-generated shader variants come from `tool/gen_tile_batch_shaders.py`.
+stencil. `planTileMasks` walks the commands once and assigns texture slots to
+the mask groups sampled by batched draws. The renderer releases excess slots
+after 60 consecutive frames of lower demand. The generated shader variants
+come from `tool/gen_tile_batch_shaders.py`.
+
+The clip reference occupies only the red channel. On iOS and Android the
+renderer uses R8 when Flutter GPU supports R8 render targets. Android also
+requires texture arrays to exclude Impeller GLES, which accepts the query but
+cannot render this pass to R8. A synchronous R8 failure retries all groups
+in RGBA8 and keeps that format for the renderer's lifetime. Other platforms
+use RGBA8.
 
 A frame with a mid-frame stencil clear, fill-extrusion, raster, pattern,
 heatmap, or hillshade commands keeps those commands per tile. Batching is
 enabled by Dart at initialization and can be disabled with
 `--dart-define=MAPLIBRE_TILE_BATCHING=false`.
 
-## Android symbol layer reuse
+## Mobile symbol layer reuse
 
-`--dart-define=MAPLIBRE_REUSE_SYMBOL_LAYERS=true` enables an internal
-`MapSymbolLayer` wrapper around each Android symbol stratum. It is disabled by
-default. Other platforms retain the ordinary composition path. Reuse requires
+Android and iOS wrap each symbol stratum in `MapSymbolLayer` by default. Set
+`--dart-define=MAPLIBRE_REUSE_SYMBOL_LAYERS=false` to disable reuse.
+Other platforms retain the ordinary composition path. Reuse requires
 both exact default builder functions. Custom or wrapped builders and null
 builders receive ordinary overlay updates.
 
@@ -88,9 +109,12 @@ Each wrapper retains the actual `MapSymbolOverlay` widget it returned and its
 immutable placement snapshot. Incoming symbols are compared with that retained
 baseline, which does not advance on a reuse hit. Geographic anchors, native
 center offsets and projected positions may differ. Ordered identities,
-component availability, visibility and fade state, content, paint, dimensions,
-affine transforms, text and icon paths, and atlas identity must match. Source,
-layer, viewport, relayout notifier and overlay options must also match.
+component availability, visibility, content, paint, dimensions, paths, and
+atlas identity must match. A new fade replaces the snapshot. Point text can
+follow a changing nonidentity transform through the live source while its
+shaped content stays inside a repaint boundary. Crossing the identity
+transform requires a fresh check for pixel alignment. Source, layer, viewport,
+relayout notifier and overlay options must also match.
 
 A hit returns the same child and notifies it to read current positions from the
 live label source. A miss replaces the widget configuration through the normal
@@ -103,7 +127,7 @@ native frame lease.
 
 `--dart-define=MAPLIBRE_SYMBOL_LAYER_REUSE_DIAGNOSTICS=true` separately enables
 cumulative reuse counters in the internal `SymbolProfileCounters` API. It is
-disabled by default and requires Android reuse plus a debug or profile build.
+disabled by default and requires reuse plus a debug or profile build.
 It records wrapper checks, hits, exclusive miss reasons, entry counts,
 baseline mounts and forwarded upstream relayout notifications. Entry counts
 sum the current symbol list length at each decision and include repeated

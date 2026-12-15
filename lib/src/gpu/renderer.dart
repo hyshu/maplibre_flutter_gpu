@@ -13,7 +13,6 @@ import '../frame/offscreen_pass_plan.dart';
 import '../frame/pipeline_key.dart';
 import '../frame/render_pass_plan.dart';
 import '../frame/style_pipeline_keys.dart';
-import '../frame/tile_batch.dart';
 import '../frame/ubo_abi.dart';
 import '../native/abi_generated.dart';
 import '../native/draw_command.dart';
@@ -34,6 +33,7 @@ import 'prepared_graph_metrics.dart';
 import 'render_context.dart';
 import 'renderer_diagnostics.dart';
 import 'resource_cache.dart';
+import 'tile_mask_plan.dart';
 import 'style_layer_partition.dart';
 
 export 'frame_uniforms.dart' show mapGlobalUniformValues;
@@ -182,12 +182,24 @@ class GpuFrameRenderer {
     return _commandLayerIndices;
   }
 
-  /// Selects the process-wide fallback after a rejected depth/stencil pass.
-  void disableDepthStencil(Object error) => _replay.disableDepthStencil(error);
+  /// Returns the attachment for the frame, or null if depth is unavailable.
+  /// Use [transient] only when one native pass clears and discards both aspects.
+  gpu.Texture? prepareDepthStencilTexture(
+    gpu.Texture colorTexture, {
+    bool transient = false,
+  }) => _replay.prepareDepthStencilTexture(colorTexture, transient: transient);
 
-  /// Returns the shared attachment used from the frame's first render pass.
-  gpu.Texture? prepareDepthStencilTexture(gpu.Texture colorTexture) =>
-      _replay.prepareDepthStencilTexture(colorTexture);
+  /// Retries a rejected transient attachment with private storage. A rejected
+  /// private attachment disables depth and stencil and returns null.
+  gpu.Texture? retryDepthStencilTexture(
+    gpu.Texture colorTexture,
+    gpu.Texture rejected,
+    Object error,
+  ) => _replay.retryDepthStencilTexture(
+    colorTexture,
+    rejected.storageMode,
+    error,
+  );
 
   /// Refreshes one native frame and reuses its persistent graph when safe.
   ///
@@ -395,6 +407,8 @@ class GpuFrameRenderer {
   }
 
   /// Replays one prepared layer partition onto [texture].
+  ///
+  /// Set [discardDepthStencil] only when no later pass reads either attachment.
   int renderPreparedFrame({
     required GpuPreparedFrame preparedFrame,
     required int stratumIndex,
@@ -402,6 +416,7 @@ class GpuFrameRenderer {
     required gpu.Texture texture,
     required vector_math.Vector4 frameClearColor,
     bool submitEachRenderPass = false,
+    bool discardDepthStencil = false,
     gpu.Texture? initialDepthStencilTexture,
     MapLibreGpuRenderCallback? gpuMapRenderCallback,
     MapLibreGpuMapTransform? mapTransform,
@@ -423,6 +438,7 @@ class GpuFrameRenderer {
         texture: texture,
         frameClearColor: frameClearColor,
         submitEachRenderPass: submitEachRenderPass,
+        discardDepthStencil: discardDepthStencil,
         initialDepthStencilTexture: initialDepthStencilTexture,
         gpuMapRenderCallback: gpuMapRenderCallback,
         mapTransform: mapTransform,

@@ -53,23 +53,42 @@ List<_ShapedGlyph> _shapeGlyphs(
   return glyphs;
 }
 
+class _PathShape {
+  _PathShape(this.parts, this.glyphs);
+
+  final List<_SymbolTextPart> parts;
+  final List<_ShapedGlyph> glyphs;
+  late final advances = PathGlyphAdvances(glyphs.map((glyph) => glyph.advance));
+  late final width = glyphs.fold<double>(
+    0,
+    (value, glyph) => math.max(value, glyph.size.width),
+  );
+  late final height = glyphs.fold<double>(
+    0,
+    (value, glyph) => math.max(value, glyph.size.height),
+  );
+}
+
 // Glyph sizes and advances are in shaped units. The scale ratio converts them
 // to screen space for placement, and each glyph's transform applies it.
 Widget _buildPathText(
   LabelData data,
-  List<_SymbolTextPart> parts,
+  _PathShape shape,
   DefaultTextScale scale,
 ) {
-  final glyphs = _shapeGlyphs(parts, data.textDirection, scale);
+  final parts = shape.parts;
+  final glyphs = shape.glyphs;
   final path = [for (final point in data.textPath) Offset(point.x, point.y)];
   final lineScale = _lineSymbolScale(data.textTransform);
   final pathAngle =
       _pathAngle(data.textPath, data.angle, keepUpright: data.textKeepUpright) +
       data.textRotation;
   final advanceScale = _lineAdvanceScale(lineScale, pathAngle) * scale.ratio;
-  final placements = layoutSymbolGlyphsAlongPath(path, [
-    for (final glyph in glyphs) glyph.advance * advanceScale,
-  ], keepUpright: data.textKeepUpright);
+  final placements = shape.advances.layout(
+    path,
+    scale: advanceScale,
+    keepUpright: data.textKeepUpright,
+  );
   if (placements.length != glyphs.length) {
     final fallbackStyle = parts.isEmpty
         ? TextStyle(fontSize: scale.fontSize, color: data.textColor)
@@ -94,19 +113,9 @@ Widget _buildPathText(
   final visualScaleX = lineScale.x.isFinite ? math.max(lineScale.x, 0) : 1.0;
   final visualScaleY = lineScale.y.isFinite ? math.max(lineScale.y, 0) : 1.0;
   final maxGlyphWidth =
-      glyphs.fold<double>(
-        scale.fontSize,
-        (value, glyph) => math.max(value, glyph.size.width),
-      ) *
-      visualScaleX *
-      scale.ratio;
+      math.max(scale.fontSize, shape.width) * visualScaleX * scale.ratio;
   final maxGlyphHeight =
-      glyphs.fold<double>(
-        scale.fontSize,
-        (value, glyph) => math.max(value, glyph.size.height),
-      ) *
-      visualScaleY *
-      scale.ratio;
+      math.max(scale.fontSize, shape.height) * visualScaleY * scale.ratio;
   final halfWidth =
       path.fold<double>(0, (value, point) => math.max(value, point.dx.abs())) +
       maxGlyphWidth / 2 +

@@ -90,7 +90,9 @@ void main() {
               vertexCount: count,
               sourceStride: 44,
               shader: ShaderType.fillExtrusion,
-              flags: DrawCommandFlags.fillExtrusionDataDriven,
+              flags:
+                  DrawCommandFlags.fillExtrusionDataDriven |
+                  DrawCommandFlags.fillExtrusionColorDataDriven,
               scratch: staging,
             );
 
@@ -118,7 +120,9 @@ void main() {
       vertexCount: 7,
       sourceStride: 44,
       shader: ShaderType.fillExtrusion,
-      flags: DrawCommandFlags.fillExtrusionDataDriven,
+      flags:
+          DrawCommandFlags.fillExtrusionDataDriven |
+          DrawCommandFlags.fillExtrusionColorDataDriven,
       scratch: scratch,
     );
     final first = convert();

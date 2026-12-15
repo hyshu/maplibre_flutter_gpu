@@ -52,6 +52,7 @@ void main() {
     );
     final before = run.debugFillPainters;
     final firstCenter = run.localToGlobal(run.glyphs.first.center);
+    final firstStyle = run.glyphs.first.style;
     expect(before, hasLength(3));
     expect(find.byType(Text), findsNothing);
 
@@ -63,6 +64,7 @@ void main() {
       expect(identical(before[index], after[index]), isTrue);
     }
     expect(run.localToGlobal(run.glyphs.first.center), isNot(firstCenter));
+    expect(run.glyphs.first.style, same(firstStyle));
     expect(tester.takeException(), isNull);
   });
 

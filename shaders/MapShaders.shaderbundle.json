@@ -55,6 +55,10 @@
     "type": "vertex",
     "file": "fill_extrusion.vert"
   },
+  "FillExtrusionHeightVertex": {
+    "type": "vertex",
+    "file": "fill_extrusion_height.vert"
+  },
   "FillExtrusionDDVertex": {
     "type": "vertex",
     "file": "fill_extrusion_dd.vert"

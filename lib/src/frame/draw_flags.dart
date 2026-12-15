@@ -166,6 +166,12 @@ bool fillExtrusionUsesExpandedGpuLayout(int flags) =>
     fillExtrusionUsesDataDrivenPipeline(flags) &&
     (flags & DrawCommandFlags.fillExtrusionGpuReady) != 0;
 
+/// Whether the GPU can use the uniform color and omit vertex color ranges.
+bool fillExtrusionUsesHeightLayout(int flags) =>
+    fillExtrusionUsesDataDrivenPipeline(flags) &&
+    !fillExtrusionUsesExpandedGpuLayout(flags) &&
+    fillExtrusionDataDrivenMask(flags) == 0;
+
 /// One-bit mask consumed by FillExtrusionDDVertex (bit0=color).
 int fillExtrusionDataDrivenMask(int flags) =>
     (flags & DrawCommandFlags.fillExtrusionColorDataDriven) >>
@@ -270,7 +276,11 @@ int gpuVertexStride(int shader, int flags) {
     ShaderType.circle => circleVertexStride(flags) + 4,
     ShaderType.heatmap => heatmapVertexStride(flags) + 4,
     ShaderType.fillExtrusion =>
-      fillExtrusionUsesDataDrivenPipeline(flags) ? 56 : 24,
+      fillExtrusionUsesHeightLayout(flags)
+          ? 40
+          : fillExtrusionUsesDataDrivenPipeline(flags)
+          ? 56
+          : 24,
     ShaderType.line ||
     ShaderType.lineSDF ||
     ShaderType.lineGradient ||

@@ -41,6 +41,12 @@ extension _MapRendering on _MapLibreMapState {
 
   void _onNativeRenderRequested() {
     if (!mounted || !_initialized) return;
+    if (!_rendered) {
+      // Only the startup pump may render before the painter is mounted.
+      _style.wakeStartupIfReady(_bridge.isStyleLoaded);
+
+      return;
+    }
     _renders.scheduleNativeRender();
   }
 
@@ -64,6 +70,24 @@ extension _MapRendering on _MapLibreMapState {
   void _onProgrammaticCameraChange() {
     if (!mounted || !_initialized) return;
     _gestures.stopFling();
+    // A sequence of camera jumps can settle between consecutive frames.
+    // Only pre-render after a quiet period so continuous input stays coalesced.
+    final afterPause =
+        !_cameraChangeInterval.isRunning ||
+        _cameraChangeInterval.elapsedMilliseconds >= 100;
+    _cameraChangeInterval
+      ..reset()
+      ..start();
+    if (afterPause &&
+        !_programmaticCameraIdlePending &&
+        _rendered &&
+        _renders.isRenderingAllowed &&
+        !_renders.isRepaintPending &&
+        !_applyingFrameSnapshot &&
+        _pendingFrameSnapshot == null &&
+        _bridge.supportsAsyncRendering) {
+      _bridge.renderFrameAsync();
+    }
     _programmaticCameraIdlePending = true;
     // Coalesce camera updates and native render requests into one frame.
     _renders.scheduleNativeRender(force: true);

@@ -55,15 +55,21 @@ class const _DefaultSymbolVisuals({
       budget: budget,
     );
     final sameTextShaping =
-        _sameDefaultTextContent(data, symbol.data) &&
+        _sameDefaultTextShaping(data, symbol.data) &&
         textScale.shapesLike(nextTextScale);
     // Inline images compensate for the label scale in their shaped dimensions.
     final sameInlineImageSizes =
         textScale.ratio == nextTextScale.ratio ||
-        !data.textSections.any((section) => section.imageId != null);
+        !data.textSections.any((section) => section.imageId != null) &&
+            !data.visualTextSections.any((section) => section.imageId != null);
+    final samePlacement =
+        sameTextShaping &&
+        (!data.alongLine ||
+            data.angle == symbol.data.angle &&
+                _sameLabelPath(data.textPath, symbol.data.textPath));
     // Content built for whole device pixels differs from scaled content.
     final sameTextContent =
-        sameTextShaping &&
+        samePlacement &&
         sameInlineImageSizes &&
         textScale.pixelAligns(data) == nextTextScale.pixelAligns(symbol.data);
     // With unchanged content, the ratio only changes the placement transform.
@@ -78,7 +84,7 @@ class const _DefaultSymbolVisuals({
       if (!sameIconVisual || !sameSprite) {
         SymbolProfileCounters.add(SymbolProfileCounters.iconVisualMisses);
       }
-      if ((sameTextShaping && !sameTextVisual) ||
+      if ((samePlacement && !sameTextVisual) ||
           (sameIconContent && !sameIconVisual)) {
         SymbolProfileCounters.add(SymbolProfileCounters.transformOnlyMisses);
       }
@@ -106,6 +112,10 @@ class const _DefaultSymbolVisuals({
         context,
         symbol,
         nextTextScale,
+        previousShape:
+            sameTextShaping && sameInlineImageSizes && sameSpriteAtlas
+            ? content
+            : null,
       );
       nextText = nextContent == null
           ? null
@@ -162,7 +172,7 @@ bool _iconFollowsPath(LabelData data) =>
 
 // Sizes, halo widths, and the collision width are compared through
 // DefaultTextScale, which quantizes them.
-bool _sameDefaultTextContent(LabelData left, LabelData right) =>
+bool _sameDefaultTextShaping(LabelData left, LabelData right) =>
     identical(left, right) ||
     left.textPlaced == right.textPlaced &&
         left.text == right.text &&
@@ -190,10 +200,7 @@ bool _sameDefaultTextContent(LabelData left, LabelData right) =>
         left.textJustify == right.textJustify &&
         left.textDirection == right.textDirection &&
         left.textTranslateX == right.textTranslateX &&
-        left.textTranslateY == right.textTranslateY &&
-        (!left.alongLine ||
-            left.angle == right.angle &&
-                _sameLabelPath(left.textPath, right.textPath));
+        left.textTranslateY == right.textTranslateY;
 
 bool _sameAffineTransform(
   LabelAffineTransform left,

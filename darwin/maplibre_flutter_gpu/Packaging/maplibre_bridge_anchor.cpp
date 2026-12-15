@@ -113,6 +113,7 @@
     X(maplibre_style_remove_layer) \
     X(maplibre_style_add_source) \
     X(maplibre_style_remove_source) \
+    X(maplibre_style_set_geojson_bytes_async) \
     X(maplibre_style_set_geojson_async) \
     X(maplibre_style_query_rendered_features) \
     X(maplibre_style_query_source_features) \

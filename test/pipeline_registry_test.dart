@@ -62,6 +62,14 @@ void main() {
           ShaderType.fillExtrusion,
           DrawCommandFlags.fillExtrusionDataDriven,
         ),
+        RenderPipelineKey.fillExtrusionHeight,
+      );
+      expect(
+        _key(
+          ShaderType.fillExtrusion,
+          DrawCommandFlags.fillExtrusionDataDriven |
+              DrawCommandFlags.fillExtrusionColorDataDriven,
+        ),
         RenderPipelineKey.fillExtrusionDataDriven,
       );
       expect(
@@ -161,6 +169,15 @@ void main() {
         depthPipelineKeyFor(
           shader: ShaderType.fillExtrusion,
           flags: DrawCommandFlags.fillExtrusionDataDriven,
+        ),
+        RenderPipelineKey.fillExtrusionHeightDepth,
+      );
+      expect(
+        depthPipelineKeyFor(
+          shader: ShaderType.fillExtrusion,
+          flags:
+              DrawCommandFlags.fillExtrusionDataDriven |
+              DrawCommandFlags.fillExtrusionColorDataDriven,
         ),
         RenderPipelineKey.fillExtrusionDataDrivenDepth,
       );

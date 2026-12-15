@@ -1,7 +1,7 @@
 /// @docImport 'symbol_overlay.dart';
 library;
 
-import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, internal;
 import 'package:flutter/widgets.dart';
 
 import '../../labels/label_data.dart';
@@ -85,6 +85,31 @@ typedef SymbolWidgetBuilder = Widget? Function(
   BuildContext context,
   MapSymbol symbol,
 );
+
+/// Whether symbol strata may retain an unchanged default overlay.
+@internal
+bool get symbolLayerReuseEnabled =>
+    const bool.fromEnvironment(
+      'MAPLIBRE_REUSE_SYMBOL_LAYERS',
+      defaultValue: true,
+    ) &&
+    (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS);
+
+/// Whether the batch can update placement without changing text shaping.
+///
+/// Crossing the identity transform can change pixel alignment and requires
+/// rebuilding the label. Path and vertical text own their glyph transforms.
+@internal
+bool canMovePointText(LabelData data) {
+  final matrix = data.textTransform;
+
+  return data.textPlaced &&
+      data.textOpacity > 0 &&
+      !data.alongLine &&
+      !data.vertical &&
+      (matrix.xx != 1 || matrix.xy != 0 || matrix.yx != 0 || matrix.yy != 1);
+}
 
 /// Live keyed positions used by the map's position-only symbol updates.
 ///

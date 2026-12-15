@@ -57,6 +57,15 @@ class SingleRenderPassRecorder(final gpu.ShaderLibrary shaders) {
     final depthLoad = depth?.depthLoadAction;
     final stencilLoad = depth?.stencilLoadAction;
     if (!identical(_commandBuffer, commandBuffer)) {
+      // Transient attachments cannot load or store across native passes.
+      // This also covers frames that start with a stencil or surface clear.
+      if (depth != null && depth.texture.storageMode == .deviceTransient) {
+        depth
+          ..depthLoadAction = .clear
+          ..stencilLoadAction = .clear
+          ..depthStoreAction = .dontCare
+          ..stencilStoreAction = .dontCare;
+      }
       final pass = commandBuffer.createRenderPass(target);
       _commandBuffer = commandBuffer;
       _colorTexture = color.texture;

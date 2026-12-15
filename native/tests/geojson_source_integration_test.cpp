@@ -22,6 +22,7 @@ int maplibre_style_add_source(const char*, const char*);
 int maplibre_style_remove_source(const char*);
 int maplibre_style_add_layer(const char*, const char*);
 int maplibre_style_remove_layer(const char*);
+int maplibre_style_set_geojson_bytes_async(const char*, const char*, size_t, void (*)(int));
 int maplibre_style_set_geojson_async(const char*, const char*, void (*)(int));
 const char* maplibre_style_query_rendered_features(double, double, double, double, const char*, const char*);
 const char* maplibre_style_query_source_features(const char*, const char*, const char*);
@@ -153,8 +154,9 @@ int main() {
                             nullptr) == 1);
 
     const auto data = points(30);
-    MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_async(
-                            "points", data.c_str(), [](int status) { g_first.store(status); }) == 1);
+    const auto padded = data + "trailing bytes";
+    MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_bytes_async(
+                            "points", padded.data(), data.size(), [](int status) { g_first.store(status); }) == 1);
     MAPLIBRE_TEST_CHECK(awaitStatus(g_first) == 1);
     MAPLIBRE_TEST_CHECK(renderUntil([] { return circleCount() == 2 && maplibre_get_label_static_count() == 1; }));
 
@@ -188,6 +190,19 @@ int main() {
     MAPLIBRE_TEST_CHECK((label.styleFlags & kFeatureIdNumeric) != 0);
     MAPLIBRE_TEST_CHECK(std::string(blob + label.featureIdOffset, label.featureIdLength) ==
                         std::to_string(clusterId));
+
+    const auto embeddedNull = data + '\0' + data;
+    MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_bytes_async(
+                            "points", embeddedNull.data(), embeddedNull.size(),
+                            [](int status) { g_first.store(status); }) == 1);
+    MAPLIBRE_TEST_CHECK(awaitStatus(g_first) == -1);
+
+    auto malformed = data;
+    malformed[malformed.find("lonely")] = static_cast<char>(0xff);
+    MAPLIBRE_TEST_CHECK(maplibre_style_set_geojson_bytes_async(
+                            "points", malformed.data(), malformed.size(),
+                            [](int status) { g_first.store(status); }) == 1);
+    MAPLIBRE_TEST_CHECK(awaitStatus(g_first) == -1);
 
     const auto smaller = points(12);
     for (const char* superseded : {data.c_str(), R"({"type":"Nope"})"}) {

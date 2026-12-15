@@ -13,6 +13,7 @@ int maplibre_style_set(const char*);
 int maplibre_style_set_layer_properties(const char*, const char*);
 void maplibre_frame_begin();
 int maplibre_render_frame();
+int maplibre_frame_needs_repaint();
 void maplibre_destroy();
 void maplibre_shutdown_all();
 }
@@ -43,7 +44,16 @@ int main() {
     auto* session = maplibre_session_create();
     assert(session);
     maplibre_session_select(session);
-    assert(maplibre_init(256, 256, 1, style) == 0);
+    constexpr auto still = R"({"version":8,"transition":{"duration":0,"delay":0},
+        "sources":{},"layers":[{"id":"background","type":"background"}]})";
+    assert(maplibre_init(256, 256, 1, still) == 0);
+    // A second render inside the placement interval must not start a
+    // transition when no symbol layer has been indexed.
+    for (int i = 0; i < 3; ++i) {
+        maplibre_frame_begin();
+        assert(maplibre_render_frame() == 0);
+    }
+    assert(maplibre_frame_needs_repaint() == 0);
     bridge_runOnOwnerSync([] {
         g_stationaryRepaintBudget.setMinimumDuration(StationaryRepaintBudget::Milliseconds(0));
         exhaustTransition();

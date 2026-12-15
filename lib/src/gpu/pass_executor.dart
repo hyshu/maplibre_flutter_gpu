@@ -166,6 +166,7 @@ class FramePassExecutor {
     bool clearDepth = false,
     bool clearStencil = false,
     bool depthWrite = false,
+    bool discardDepthStencil = false,
   }) {
     final target = renderTarget(
       texture,
@@ -175,6 +176,13 @@ class FramePassExecutor {
       clearDepth: clearDepth,
       clearStencil: clearStencil,
     );
+    // Only a single native pass can discard both attachments while later
+    // logical passes still rely on them. renderTarget resets both actions.
+    if (discardDepthStencil && _singlePassRecorder != null) {
+      target.depthStencilAttachment
+        ?..depthStoreAction = .dontCare
+        ..stencilStoreAction = .dontCare;
+    }
     final pass = createRenderPass(
       commandBuffer,
       target,

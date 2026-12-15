@@ -30,14 +30,14 @@ void main() {
     expect(identical(constantResult, constant), isFalse);
     expect(identical(ddResult, packedDd), isFalse);
     expect(constantResult.lengthInBytes, 24);
-    expect(ddResult.lengthInBytes, 56);
+    expect(ddResult.lengthInBytes, 40);
     expect(gpuVertexStride(ShaderType.fillExtrusion, 0), 24);
     expect(
       gpuVertexStride(
         ShaderType.fillExtrusion,
         DrawCommandFlags.fillExtrusionDataDriven,
       ),
-      56,
+      40,
     );
   });
 

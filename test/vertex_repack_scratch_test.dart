@@ -29,6 +29,13 @@ void main() {
         stride: 44,
         flags: DrawCommandFlags.fillExtrusionDataDriven,
       ),
+      (
+        shader: ShaderType.fillExtrusion,
+        stride: 44,
+        flags:
+            DrawCommandFlags.fillExtrusionDataDriven |
+            DrawCommandFlags.fillExtrusionColorDataDriven,
+      ),
       (shader: ShaderType.line, stride: 8, flags: 0),
       (
         shader: ShaderType.line,

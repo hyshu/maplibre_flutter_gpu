@@ -135,30 +135,26 @@ void main() {
     expect(release, contains('_frameRelease!.call(generation);'));
   });
 
-  test('native wake registration follows the synchronous startup pump', () {
-    final initialize = map.substring(
+  test('native wakes signal only the startup pump until rendering starts', () {
+    final init = map.substring(
       map.indexOf('Future<void> _initMap()'),
       map.indexOf('bool _startNativeMap('),
     );
-    expect(
-      initialize.indexOf('await _pumpUntilStyleLoaded();'),
-      lessThan(
-        initialize.indexOf(
-          '_bridge.setRenderRequestHandler(_onNativeRenderRequested);',
-        ),
-      ),
+    final register = init.indexOf('_bridge.setRenderRequestHandler(');
+    final pump = init.indexOf('await _pumpUntilStyleLoaded();');
+    expect(register, greaterThanOrEqualTo(0));
+    expect(register, lessThan(pump));
+    expect(pump, lessThan(init.indexOf('_rendered = true;')));
+    final wake = map.substring(
+      map.indexOf('void _onNativeRenderRequested()'),
+      map.indexOf('void _finishScheduledRender()'),
     );
-    final bind = map.substring(
-      map.indexOf('void _bindNativeMap('),
-      map.indexOf('Future<void> _pumpUntilStyleLoaded()'),
-    );
-    expect(bind, isNot(contains('setRenderRequestHandler')));
+    expect(wake.replaceAll(RegExp(r'\s+'), ' '), contains('if (!_rendered) {'));
     expect(
-      initialize.indexOf('_rendered = true;'),
-      lessThan(
-        initialize.indexOf(
-          '_bridge.setRenderRequestHandler(_onNativeRenderRequested);',
-        ),
+      wake.replaceAll(RegExp(r'\s+'), ' '),
+      contains(
+        '_style.wakeStartupIfReady(_bridge.isStyleLoaded); return; } '
+        '_renders.scheduleNativeRender();',
       ),
     );
   });

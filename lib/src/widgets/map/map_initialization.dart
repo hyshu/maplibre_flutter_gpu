@@ -48,12 +48,11 @@ extension _MapInitialization on _MapLibreMapState {
         gpuRenderer: gpuRenderer,
       );
       if (!mounted || !_initialized) return;
+      _bridge.setRenderRequestHandler(_onNativeRenderRequested);
       await _pumpUntilStyleLoaded();
       if (!mounted) return;
 
-      // Register native render requests after synchronous startup completes.
       _rendered = true;
-      _bridge.setRenderRequestHandler(_onNativeRenderRequested);
       renderGesture();
       _updateMapState(() {});
       scheduleRepaint();
@@ -141,6 +140,7 @@ extension _MapInitialization on _MapLibreMapState {
   ///
   /// Stops after a bounded number of attempts.
   Future<void> _pumpUntilStyleLoaded() async {
+    final elapsed = Stopwatch()..start();
     for (var attempt = 0; attempt < 100; attempt++) {
       if (!mounted || !_initialized || !_renders.isRenderingAllowed) return;
       _bridge.frameBegin();
@@ -149,8 +149,8 @@ extension _MapInitialization on _MapLibreMapState {
       final wasStyleLoaded = _style.isLoaded;
       _updateStyleLoadedState();
       if (_style.isLoaded && wasStyleLoaded) return;
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      if (!mounted) return;
+      if (elapsed.elapsed >= const Duration(seconds: 5)) return;
+      await _style.waitForStartupFrame();
     }
   }
 }

@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show TargetPlatform;
+import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/src/frame/draw_flags.dart';
 import 'package:maplibre_flutter_gpu/src/frame/pipeline_key.dart';
@@ -8,6 +10,7 @@ import 'package:maplibre_flutter_gpu/src/frame/ubo_abi.dart';
 import 'package:maplibre_flutter_gpu/src/frame/uniform_packer.dart';
 import 'package:maplibre_flutter_gpu/src/gpu/command_decoder.dart';
 import 'package:maplibre_flutter_gpu/src/gpu/draw_entry.dart';
+import 'package:maplibre_flutter_gpu/src/gpu/tile_mask_plan.dart';
 import 'package:maplibre_flutter_gpu/src/native/abi_generated.dart';
 import 'package:maplibre_flutter_gpu/src/native/command_payload.dart';
 import 'package:maplibre_flutter_gpu/src/native/draw_command.dart';
@@ -78,13 +81,67 @@ DrawEntry _entry(TestCommand command, {int flags = 0, int shader = 0}) =>
     );
 
 void main() {
-  test('clipping-mask groups follow each run of masks in stream order', () {
-    // Masks, fills, masks again after a 3D layer, then a boundary line.
-    const masks = [true, true, false, false, false, true, true, false];
-    expect(tileMaskGroupsFor(masks), [0, 0, 0, 0, 0, 1, 1, 1]);
-    expect(tileMaskGroupsFor([false, false]), [0, 0]);
-    expect(tileMaskGroupsFor([true, false, true, false]), [0, 0, 1, 1]);
-    expect(tileMaskGroupsFor(const []), isEmpty);
+  test('Android GLES stays on RGBA8 even when the format query accepts R8', () {
+    expect(
+      tileMaskFormat(
+        platform: TargetPlatform.android,
+        supportsTextureArrays: false,
+        supportsR8Target: true,
+      ),
+      gpu.PixelFormat.r8g8b8a8UNormInt,
+    );
+  });
+
+  test('supported mobile targets use one byte per mask texel', () {
+    gpu.PixelFormat format(TargetPlatform platform, {bool r8 = true}) =>
+        tileMaskFormat(
+          platform: platform,
+          supportsTextureArrays: true,
+          supportsR8Target: r8,
+        );
+
+    const rgba = gpu.PixelFormat.r8g8b8a8UNormInt;
+    expect(format(.android), gpu.PixelFormat.r8UNormInt);
+    expect(format(.android, r8: false), rgba);
+    expect(format(.iOS), gpu.PixelFormat.r8UNormInt);
+    expect(format(.iOS, r8: false), rgba);
+    expect(
+      tileMaskFormat(
+        platform: .iOS,
+        supportsTextureArrays: false,
+        supportsR8Target: true,
+      ),
+      gpu.PixelFormat.r8UNormInt,
+    );
+    expect(format(.macOS), rgba);
+  });
+
+  test('only sampled mask runs occupy texture slots', () {
+    final command = _batchedLine();
+    DrawEntry mask() =>
+        _entry(command, shader: ShaderType.clippingMask)
+          ..stencilMode = StencilModeType.clippingMask;
+    DrawEntry batch() => _entry(command)..batchMemberCount = 2;
+    final first = batch();
+    final last = batch();
+    final entries = [
+      mask(),
+      mask(),
+      first,
+      mask(),
+      _entry(command),
+      mask(),
+      last,
+      mask(),
+    ];
+    expect(planTileMasks(entries), [(start: 0, end: 2), (start: 5, end: 6)]);
+    expect(first.tileMaskGroup, 0);
+    expect(last.tileMaskGroup, 1);
+    expect(planTileMasks([mask(), _entry(command)]), isEmpty);
+    expect(planTileMasks([last]), [(start: 0, end: 0)]);
+    expect(last.tileMaskGroup, 0);
+    expect(planTileMasks([first, mask(), mask()]), [(start: 1, end: 3)]);
+    expect(planTileMasks([]), isEmpty);
   });
 
   test('member count follows the payload size and the batch flag', () {

@@ -168,6 +168,12 @@ extension _MaplibreBridgeSymbolLookup on MaplibreBridge {
         'maplibre_style_remove_layer',
       );
     });
+    _symbols.lookUpGroup('UTF-8 GeoJSON updates', () {
+      _styleSetGeoJsonBytes = _lib
+          .lookupFunction<StyleSetGeoJsonBytesN, StyleSetGeoJsonBytesD>(
+            'maplibre_style_set_geojson_bytes_async',
+          );
+    });
     _symbols.lookUpGroup('runtime sources and feature queries', () {
       _styleAddSource = _lib.lookupFunction<StyleAddSourceN, StyleAddSourceD>(
         'maplibre_style_add_source',

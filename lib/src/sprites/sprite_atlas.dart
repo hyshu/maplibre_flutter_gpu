@@ -105,10 +105,12 @@ class SpriteAtlas._(
           suffix,
           'png',
         );
-        final manifest = json.decode(
-          await _fetchString(manifestUri),
-        ) as Map<String, dynamic>;
-        final codec = await ui.instantiateImageCodec(await _fetchBytes(pngUri));
+        final (jsonText, bytes) = await (
+          _fetchString(manifestUri),
+          _fetchBytes(pngUri),
+        ).wait;
+        final manifest = json.decode(jsonText) as Map<String, dynamic>;
+        final codec = await ui.instantiateImageCodec(bytes);
         try {
           image = (await codec.getNextFrame()).image;
         } finally {

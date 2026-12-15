@@ -2,55 +2,60 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-/// Places glyph centers along a screen-space path using their advance widths.
-List<({Offset position, double angle})> layoutSymbolGlyphsAlongPath(
-  List<Offset> path,
-  List<double> advances, {
-  bool keepUpright = true,
-}) {
-  if (path.length < 2 || advances.isEmpty) return const [];
-  final points = <Offset>[];
-  for (final point in path) {
-    if (!point.dx.isFinite || !point.dy.isFinite) continue;
-    if (points.isEmpty || (point - points.last).distanceSquared > 0.0001) {
-      points.add(point);
+/// Glyph centers measured from the start of a shaped label, before scaling.
+class PathGlyphAdvances {
+  PathGlyphAdvances(Iterable<double> advances) {
+    for (final advance in advances) {
+      final width = advance.isFinite && advance > 0 ? advance : 0.0;
+      _centers.add(_width + width / 2);
+      _width += width;
     }
   }
-  if (points.length < 2) return const [];
 
-  var sampler = _MonotonicPathSampler(points);
-  var pathLength = sampler.length;
-  if (pathLength <= 0) return const [];
+  final _centers = <double>[];
+  var _width = 0.0;
 
-  // Follow the path in the direction that keeps text upright.
-  if (keepUpright && math.cos(sampler.sample(pathLength / 2).angle) < 0) {
-    final reversed = points.reversed.toList(growable: false);
-    points
-      ..clear()
-      ..addAll(reversed);
-    sampler = _MonotonicPathSampler(points);
-    pathLength = sampler.length;
+  /// Centers the label on a screen-space path, compressing it to fit.
+  ///
+  /// Returns no placements for a degenerate path or an unusable scale.
+  List<({Offset position, double angle})> layout(
+    List<Offset> path, {
+    double scale = 1,
+    bool keepUpright = true,
+  }) {
+    if (path.length < 2 || _width <= 0 || !scale.isFinite || scale <= 0) {
+      return const [];
+    }
+    final points = <Offset>[];
+    for (final point in path) {
+      if (!point.dx.isFinite || !point.dy.isFinite) continue;
+      if (points.isEmpty || (point - points.last).distanceSquared > 0.0001) {
+        points.add(point);
+      }
+    }
+    if (points.length < 2) return const [];
+
+    var sampler = _MonotonicPathSampler(points);
+    var pathLength = sampler.length;
+    if (pathLength <= 0) return const [];
+
+    // Follow the path in the direction that keeps text upright.
+    if (keepUpright && math.cos(sampler.sample(pathLength / 2).angle) < 0) {
+      final reversed = points.reversed.toList(growable: false);
+      points
+        ..clear()
+        ..addAll(reversed);
+      sampler = _MonotonicPathSampler(points);
+      pathLength = sampler.length;
+    }
+
+    final factor = math.min(scale, pathLength / _width);
+    final start = (pathLength - _width * factor) / 2;
+
+    return [
+      for (final center in _centers) sampler.sample(start + center * factor),
+    ];
   }
-
-  final safeAdvances = [
-    for (final advance in advances)
-      advance.isFinite && advance > 0 ? advance : 0.0,
-  ];
-  final advanceTotal = safeAdvances.fold<double>(
-    0,
-    (sum, value) => sum + value,
-  );
-  if (advanceTotal <= 0) return const [];
-  final positionScale = math.min(1.0, pathLength / advanceTotal);
-  var distance = (pathLength - advanceTotal * positionScale) / 2;
-  final placements = <({Offset position, double angle})>[];
-  for (final advance in safeAdvances) {
-    final positionedAdvance = advance * positionScale;
-    placements.add(sampler.sample(distance + positionedAdvance / 2));
-    distance += positionedAdvance;
-  }
-
-  return placements;
 }
 
 class _MonotonicPathSampler(final List<Offset> points) {

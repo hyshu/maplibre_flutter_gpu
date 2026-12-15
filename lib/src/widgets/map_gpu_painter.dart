@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, listEquals, TargetPlatform, visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
@@ -17,6 +18,23 @@ bool gpuStratumNeedsSurface({
   required bool hasNativeCommands,
   required bool hasGpuCallback,
 }) => !clearToTransparent || hasNativeCommands || hasGpuCallback;
+
+/// Only a single native pass with no external draws owns its depth and stencil
+/// contents exclusively. Metal can keep those contents in tile memory on iOS.
+@visibleForTesting
+({bool discard, bool transient}) gpuDepthStencilPolicy({
+  required TargetPlatform platform,
+  required bool hasGpuCallback,
+  required bool submitEachRenderPass,
+  required int stratumCount,
+}) {
+  final discard = !hasGpuCallback && !submitEachRenderPass && stratumCount == 1;
+
+  return (
+    discard: discard,
+    transient: discard && platform == TargetPlatform.iOS,
+  );
+}
 
 /// Paints native MapLibre frames and optional GPU callbacks onto a canvas.
 class MapGpuPainter({
@@ -226,8 +244,15 @@ class MapGpuPainter({
               final clearColor = clearToTransparent
                   ? null
                   : preparedFrame.clearColor;
+              final depthPolicy = gpuDepthStencilPolicy(
+                platform: defaultTargetPlatform,
+                hasGpuCallback: hasGpuCallback,
+                submitEachRenderPass: submitEachRenderPass,
+                stratumCount: layerRanges.length,
+              );
               var depthStencilTexture = gpuRenderer.prepareDepthStencilTexture(
                 texture,
+                transient: depthPolicy.transient,
               );
               late gpu.CommandBuffer commandBuffer;
               while (true) {
@@ -242,6 +267,7 @@ class MapGpuPainter({
                       clearColor,
                     ),
                     submitEachRenderPass: submitEachRenderPass,
+                    discardDepthStencil: depthPolicy.discard,
                     initialDepthStencilTexture: depthStencilTexture,
                     gpuMapRenderCallback: gpuMapRenderCallback,
                     mapTransform: mapTransform,
@@ -249,8 +275,11 @@ class MapGpuPainter({
                   break;
                 } on DepthStencilAttachmentError catch (error) {
                   if (depthStencilTexture == null) rethrow;
-                  gpuRenderer.disableDepthStencil(error.cause);
-                  depthStencilTexture = null;
+                  depthStencilTexture = gpuRenderer.retryDepthStencilTexture(
+                    texture,
+                    depthStencilTexture,
+                    error.cause,
+                  );
                 }
               }
               try {

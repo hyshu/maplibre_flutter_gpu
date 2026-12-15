@@ -520,7 +520,7 @@ void main() {
     expect(gpuVertexStride(ShaderType.circle, 0), 8);
     expect(gpuVertexStride(ShaderType.circle, 1 << 5), 80);
     expect(gpuVertexStride(ShaderType.fillExtrusion, 0), 24);
-    expect(gpuVertexStride(ShaderType.fillExtrusion, 1 << 1), 56);
+    expect(gpuVertexStride(ShaderType.fillExtrusion, 1 << 1), 40);
     expect(
       gpuVertexStride(
         ShaderType.fillExtrusion,
@@ -671,7 +671,9 @@ void main() {
       vertexCount: 2,
       sourceStride: 44,
       shader: ShaderType.fillExtrusion,
-      flags: DrawCommandFlags.fillExtrusionDataDriven,
+      flags:
+          DrawCommandFlags.fillExtrusionDataDriven |
+          DrawCommandFlags.fillExtrusionColorDataDriven,
     );
 
     expect(identical(constantResult, constant), isFalse);
@@ -694,6 +696,17 @@ void main() {
       [-3.0, 4.0, 32768.0, 65535.0, -1.0, 2.0],
     );
     expect(ddResult.sublist(24, 56), orderedEquals(dd.sublist(12, 44)));
+    final heights = repackVertexDataForGpu(
+      dd,
+      vertexCount: 2,
+      sourceStride: 44,
+      shader: ShaderType.fillExtrusion,
+      flags: DrawCommandFlags.fillExtrusionDataDriven,
+    );
+    expect(
+      heights,
+      orderedEquals([...ddResult.take(40), ...ddResult.skip(56).take(40)]),
+    );
   });
 
   test('DD line preserves float ranges and expands ushort4 patterns', () {

@@ -30,26 +30,29 @@ enum DefaultTextPlacement {
 
 /// Label content whose placement changes without rebuilding it. Internal.
 @internal
-class const DefaultSymbolTextContent({
+class const DefaultSymbolTextContent._({
   required final Widget widget,
   required final DefaultTextPlacement placement,
+  final _PathShape? _pathShape,
 });
 
 /// Builds the label content of [symbol] shaped by [scale].
 ///
 /// Returns null when no non-empty text label was placed. The content carries
 /// the label's semantics and opacity but not its transform or translation,
-/// which [placeDefaultSymbolText] applies. Internal.
+/// which [placeDefaultSymbolText] applies. Supply [previousShape] only when
+/// the text, style, shaping scale and inline sprites are unchanged. Internal.
 @internal
 DefaultSymbolTextContent? buildDefaultSymbolTextContent(
   BuildContext context,
   MapSymbol symbol,
-  DefaultTextScale scale,
-) {
+  DefaultTextScale scale, {
+  DefaultSymbolTextContent? previousShape,
+}) {
   final data = symbol.data;
   if (!data.textPlaced || data.text.isEmpty) return null;
   if (data.textOpacity <= 0) {
-    return const DefaultSymbolTextContent(
+    return const DefaultSymbolTextContent._(
       widget: SizedBox.shrink(),
       placement: .self,
     );
@@ -68,21 +71,26 @@ DefaultSymbolTextContent? buildDefaultSymbolTextContent(
     height: data.lineHeight,
   );
   Widget text;
+  _PathShape? shape;
   var placement = DefaultTextPlacement.point;
   if (data.alongLine && data.textPath.length >= 2) {
-    final visualSections = data.visualTextSections.isNotEmpty
-        ? data.visualTextSections
-        : data.visualText == data.text
-        ? data.textSections
-        : const <LabelTextSection>[];
-    final visualParts = _symbolTextParts(
-      symbol,
-      fillStyle,
-      fonts,
-      text: data.visualText,
-      sections: visualSections,
-    );
-    text = _buildPathText(data, visualParts, scale);
+    shape = previousShape?._pathShape;
+    if (shape == null) {
+      final visualSections = data.visualTextSections.isNotEmpty
+          ? data.visualTextSections
+          : data.visualText == data.text
+          ? data.textSections
+          : const <LabelTextSection>[];
+      final parts = _symbolTextParts(
+        symbol,
+        fillStyle,
+        fonts,
+        text: data.visualText,
+        sections: visualSections,
+      );
+      shape = _PathShape(parts, _shapeGlyphs(parts, data.textDirection, scale));
+    }
+    text = _buildPathText(data, shape, scale);
     placement = .self;
   } else if (data.vertical) {
     final parts = _symbolTextParts(
@@ -115,7 +123,7 @@ DefaultSymbolTextContent? buildDefaultSymbolTextContent(
 
   // Assistive technology reads each label once. The glyph, halo, and inline
   // image widgets underneath would otherwise each announce a fragment.
-  return DefaultSymbolTextContent(
+  return DefaultSymbolTextContent._(
     widget: Semantics(
       container: true,
       excludeSemantics: true,
@@ -124,6 +132,7 @@ DefaultSymbolTextContent? buildDefaultSymbolTextContent(
       child: text,
     ),
     placement: placement,
+    pathShape: shape,
   );
 }
 

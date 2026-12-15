@@ -112,7 +112,12 @@ Set<RenderPipelineKey> _styleKeys(String styleJson) {
         }
       case 'fill-extrusion':
         needsClippingMask = true;
-        for (final flags in [0, DrawCommandFlags.fillExtrusionDataDriven]) {
+        for (final flags in [
+          0,
+          DrawCommandFlags.fillExtrusionDataDriven,
+          DrawCommandFlags.fillExtrusionDataDriven |
+              DrawCommandFlags.fillExtrusionColorDataDriven,
+        ]) {
           keys
             ..add(
               pipelineKeyFor(shader: ShaderType.fillExtrusion, flags: flags),

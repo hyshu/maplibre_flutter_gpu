@@ -152,7 +152,10 @@ void SimpleObserver::onWillStartLoadingMap() {
 void SimpleObserver::onDidFinishLoadingStyle() {
     BridgeSessionActivation activation(owner);
     bridge_refreshRepaintBudget();
-    g_styleLoaded.store(true, std::memory_order_relaxed);
+    g_styleLoaded.store(true, std::memory_order_release);
+    // A pending renderer update may already have signaled before the style
+    // became ready. Wake the startup waiter even when that update is dirty.
+    notifyRenderRequested();
     printf("[MapLibre] Style loaded\n");
     fflush(stdout);
 }

@@ -196,7 +196,10 @@ Widget _layer(
   iconBuilder: iconBuilder,
 );
 
-const _reuseFlag = bool.fromEnvironment('MAPLIBRE_REUSE_SYMBOL_LAYERS');
+const _reuseFlag = bool.fromEnvironment(
+  'MAPLIBRE_REUSE_SYMBOL_LAYERS',
+  defaultValue: true,
+);
 
 void _testWidgets(
   String description,
@@ -212,18 +215,24 @@ void _testWidgets(
 }, skip: skip);
 
 void main() {
-  test('reuse flag only enables the Android path', () {
+  test('reuse flag applies to Android and iOS', () {
     try {
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
       expect(symbolLayerReuseEnabled, _reuseFlag);
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(symbolLayerReuseEnabled, _reuseFlag);
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       expect(symbolLayerReuseEnabled, isFalse);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
   });
 
-  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+  for (final platform in [
+    TargetPlatform.android,
+    TargetPlatform.iOS,
+    TargetPlatform.macOS,
+  ]) {
     _testWidgets('direct layer honors the flag and $platform gate', (
       tester,
     ) async {
@@ -236,7 +245,7 @@ void main() {
       final builds = _counter(SymbolProfileCounters.overlayBuilds);
       scene.publish([_label(x: 120)]);
       await tester.pumpWidget(_view(_layer(scene, relayout)));
-      final enabled = _reuseFlag && platform == TargetPlatform.android;
+      final enabled = _reuseFlag && platform != TargetPlatform.macOS;
       expect(
         identical(tester.widget<MapSymbolOverlay>(_overlay(1)), original),
         enabled,
@@ -462,6 +471,40 @@ void main() {
   }, skip: !_reuseFlag);
 
   _testWidgets(
+    'rotated point text follows live transforms until pixel alignment changes',
+    (tester) async {
+      final scene = _Scene()
+        ..publish([
+          _label(transform: const LabelAffineTransform(xy: .2)),
+        ], settleFade: true);
+      final relayout = ChangeNotifier();
+      addTearDown(relayout.dispose);
+      await tester.pumpWidget(_view(_layer(scene, relayout)));
+      final original = tester.widget<MapSymbolOverlay>(_overlay(1));
+      final render = symbolTextRender(tester, 'A');
+      expect(render.getTransformTo(null).entry(1, 0), closeTo(.2, 1e-6));
+
+      scene.publish([
+        _label(x: 110, transform: const LabelAffineTransform(xy: .6)),
+      ]);
+      await tester.pumpWidget(_view(_layer(scene, relayout)));
+      expect(tester.widget<MapSymbolOverlay>(_overlay(1)), same(original));
+      expect(symbolTextRender(tester, 'A'), same(render));
+      expect(render.getTransformTo(null).entry(1, 0), closeTo(.6, 1e-6));
+      expect(tester.getCenter(symbolTextBlock('A')), const Offset(110, 70));
+
+      scene.publish([_label()]);
+      await tester.pumpWidget(_view(_layer(scene, relayout)));
+      expect(
+        tester.widget<MapSymbolOverlay>(_overlay(1)),
+        isNot(same(original)),
+      );
+      expect(symbolTextRender(tester, 'A').getTransformTo(null).entry(1, 0), 0);
+    },
+    skip: !_reuseFlag,
+  );
+
+  _testWidgets(
     'visual changes and reordered membership replace child configuration',
     (tester) async {
       final scene = _Scene()..publish([_label()], settleFade: true);
@@ -650,6 +693,28 @@ void main() {
       greaterThan(before.height),
     );
     expect(tester.getCenter(symbolTextBlock('A')), const Offset(60, 70));
+  }, skip: !_reuseFlag);
+
+  _testWidgets('zoom spreads shaping and settles all point labels', (
+    tester,
+  ) async {
+    List<LabelData> labels(double size) => [
+      for (var i = 1; i <= 30; i++) _label(id: i, text: 'P$i', size: size),
+    ];
+    final scene = _Scene()..publish(labels(12), settleFade: true);
+    final relayout = ChangeNotifier();
+    addTearDown(relayout.dispose);
+    await tester.pumpWidget(_view(_layer(scene, relayout)));
+    scene.publish(labels(16.2));
+    await tester.pumpWidget(_view(_layer(scene, relayout)));
+    List<double?> sizes() => [
+      for (var i = 1; i <= 30; i++) symbolTextStyle(tester, 'P$i')?.fontSize,
+    ];
+
+    expect(sizes().where((size) => size == 12), hasLength(14));
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(sizes(), everyElement(16.2));
+    await tester.pumpWidget(const SizedBox());
   }, skip: !_reuseFlag);
 
   _testWidgets('text settling continues after an eligible retained update', (

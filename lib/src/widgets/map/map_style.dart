@@ -37,7 +37,7 @@ extension _MapStyle on _MapLibreMapState {
   void _updateStyleLoadedState() {
     if (_style.isLoaded || !_bridge.isStyleLoaded()) return;
     _style.markLoaded();
-    _prewarmStylePipelines();
+    _prepareLoadedStyle();
     _applyCameraConstraints();
     _applyTileOptions();
     _externalCamera.reapply();
@@ -50,14 +50,21 @@ extension _MapStyle on _MapLibreMapState {
   // starts meanwhile pauses the warmup until the map is idle again. Older
   // native libraries without the style query keep creating pipelines on first
   // use.
-  void _prewarmStylePipelines() {
+  void _prepareLoadedStyle() {
     final renderer = _gpuRenderer;
     if (renderer == null) return;
-    final String? styleJson;
+    String? styleJson;
     try {
       styleJson = _bridge.getStyle();
+    } on UnsupportedError {
+      // A bridge without style inspection can still load sprites by URL.
     } on StateError {
-      return;
+      // The style may be unavailable while replacing a native session.
+    }
+    final url = _pendingSpriteStyleUrl;
+    _pendingSpriteStyleUrl = null;
+    if (url != null) {
+      _fetchSpriteAtlas(styleJson ?? url, baseStyleUrl: url);
     }
     if (styleJson == null) return;
     final pending = renderer.missingStylePipelines(styleJson);
@@ -85,7 +92,18 @@ extension _MapStyle on _MapLibreMapState {
     }, Priority.idle);
   }
 
-  void _loadSpriteAtlas(String styleSource, {String? baseStyleUrl}) =>
+  void _loadSpriteAtlas(String styleSource, {required String baseStyleUrl}) {
+    // Native retains the downloaded JSON. Keep the URL for relative sprites.
+    if (!styleSource.trimLeft().startsWith('{')) {
+      _pendingSpriteStyleUrl = styleSource;
+
+      return;
+    }
+    _pendingSpriteStyleUrl = null;
+    _fetchSpriteAtlas(styleSource, baseStyleUrl: baseStyleUrl);
+  }
+
+  void _fetchSpriteAtlas(String styleSource, {required String baseStyleUrl}) =>
       unawaited(
         _style
             .loadSpriteAtlas(

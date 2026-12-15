@@ -115,7 +115,7 @@ void main() {
           flags: packedExtrusion,
           merged: false,
         ),
-        lessThan(gpuVertexStride(ShaderType.fillExtrusion, packedExtrusion)),
+        greaterThan(gpuVertexStride(ShaderType.fillExtrusion, packedExtrusion)),
       );
       const expandedExtrusion =
           DrawCommandFlags.fillExtrusionDataDriven |

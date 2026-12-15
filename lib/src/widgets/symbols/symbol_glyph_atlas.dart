@@ -114,13 +114,35 @@ class _GlyphAtlasPage {
       canvas.restore();
     }
     final picture = recorder.endRecording();
+    // Shelf coordinates stay fixed as the page grows. Only rasterize rows
+    // already reserved by glyphs, including their sampling padding.
+    final height = _nextTop.toInt();
     try {
-      image = picture.toImageSync(size, size);
+      image = picture.toImageSync(size, height);
     } finally {
       picture.dispose();
     }
+    var addedTexels = 0;
     for (final glyph in pending) {
       glyph.entry.drawn = true;
+      if (SymbolProfileCounters.enabled) {
+        final rect = glyph.entry.rect;
+        addedTexels += (rect.width * rect.height).toInt();
+      }
+    }
+    if (SymbolProfileCounters.enabled) {
+      SymbolProfileCounters.add(
+        SymbolProfileCounters.atlasNewGlyphs,
+        pending.length,
+      );
+      SymbolProfileCounters.add(
+        SymbolProfileCounters.atlasNewTexels,
+        addedTexels,
+      );
+      SymbolProfileCounters.add(
+        SymbolProfileCounters.atlasRebuiltTexels,
+        size * height,
+      );
     }
     pending.clear();
     previous?.dispose();

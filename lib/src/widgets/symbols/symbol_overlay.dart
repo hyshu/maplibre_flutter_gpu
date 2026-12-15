@@ -288,7 +288,18 @@ class _MapSymbolOverlayState extends State<MapSymbolOverlay>
       _textSettleTimer?.cancel();
       _textSettleTimer = Timer(_textSettleDelay, _settleText);
     }
-    final reshapeBudget = DefaultTextReshapeBudget(_textReshapesPerBuild);
+    final compositePointText =
+        usesDefaultText &&
+        usesDefaultIcon &&
+        symbolLayerReuseEnabled &&
+        _positions._livePositions != null;
+    // Spread glyph rasterization over more frames while zoom is changing.
+    // Once it settles, restore the full budget to converge at the exact size.
+    final reshapeBudget = DefaultTextReshapeBudget(
+      compositePointText && !_textSettled
+          ? _textReshapesPerBuild ~/ 2
+          : _textReshapesPerBuild,
+    );
     _reshapeTimer?.cancel();
     _reshapeTimer = null;
     final componentMembership = <String, int>{};
@@ -367,12 +378,18 @@ class _MapSymbolOverlayState extends State<MapSymbolOverlay>
           ),
         );
       }
+      final livePoint =
+          compositePointText &&
+          defaults?.textContent?.placement == DefaultTextPlacement.point &&
+          canMovePointText(symbol.data);
       final defaultText = !textInBounds || !usesDefaultText
           ? null
           : skipsHiddenDefaults
           ? !symbol.data.textPlaced || symbol.data.text.isEmpty
                 ? null
                 : const SizedBox.shrink()
+          : livePoint
+          ? defaults!.textContent!.widget
           : defaults!.text;
       final textWidget = !textInBounds
           ? null
@@ -402,6 +419,9 @@ class _MapSymbolOverlayState extends State<MapSymbolOverlay>
             fadeIn: symbol.fadeIn,
             interactive: !usesDefaultText,
             exposesSemantics: !usesDefaultText || !excludesDefaultSemantics,
+            point: livePoint
+                ? _PointPlacement(symbol, defaults!.textScale.ratio)
+                : null,
             child: textWidget,
           ),
         );

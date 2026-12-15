@@ -15,6 +15,7 @@ enum class RepackLayout : std::uint32_t {
     Line8To24 = 3,
     // Three exact numeric floats carry byte groups [0,3), [3,6), and [6,8).
     Line8To12 = 4,
+    FillExtrusion44To40 = 5,
 };
 
 enum class RepackResult : std::int32_t {
@@ -59,7 +60,7 @@ inline void convertVertices(const std::uint8_t* source,
         std::memcpy(output, values, sizeof(values));
         if constexpr (SourceStride == 44) {
             // Paint attributes retain every bit, including NaN payloads.
-            std::memcpy(output + 24, input + 12, 32);
+            std::memcpy(output + 24, input + 12, TargetStride - 24);
         }
     }
 }
@@ -109,6 +110,10 @@ inline RepackResult repackVertices(std::uint32_t layout,
             sourceStride = 44;
             targetStride = 56;
             break;
+        case RepackLayout::FillExtrusion44To40:
+            sourceStride = 44;
+            targetStride = 40;
+            break;
         case RepackLayout::Line8To24:
             sourceStride = 8;
             targetStride = 24;
@@ -151,6 +156,9 @@ inline RepackResult repackVertices(std::uint32_t layout,
             break;
         case RepackLayout::FillExtrusion44To56:
             detail::convertVertices<44, 56, true>(input, output, vertexCount);
+            break;
+        case RepackLayout::FillExtrusion44To40:
+            detail::convertVertices<44, 40, true>(input, output, vertexCount);
             break;
         case RepackLayout::Line8To24:
             detail::convertVertices<8, 24, false>(input, output, vertexCount);

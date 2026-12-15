@@ -50,9 +50,15 @@ int _convert(
     2 => (
       ShaderType.fillExtrusion,
       44,
-      DrawCommandFlags.fillExtrusionDataDriven,
+      DrawCommandFlags.fillExtrusionDataDriven |
+          DrawCommandFlags.fillExtrusionColorDataDriven,
     ),
     4 => (ShaderType.line, 8, 0),
+    5 => (
+      ShaderType.fillExtrusion,
+      44,
+      DrawCommandFlags.fillExtrusionDataDriven,
+    ),
     _ => throw StateError('Unexpected native layout'),
   };
   repackVertexDataForGpu(
@@ -163,7 +169,9 @@ void main() {
         vertexCount: 3,
         sourceStride: 44,
         shader: ShaderType.fillExtrusion,
-        flags: DrawCommandFlags.fillExtrusionDataDriven,
+        flags:
+            DrawCommandFlags.fillExtrusionDataDriven |
+            DrawCommandFlags.fillExtrusionColorDataDriven,
         upload: (bytes) {
           expect(staging.activeBytes, 169);
           final copied = Uint8List.fromList(bytes);
@@ -231,7 +239,9 @@ void main() {
       vertexCount: 1,
       sourceStride: 44,
       shader: ShaderType.fillExtrusion,
-      flags: DrawCommandFlags.fillExtrusionDataDriven,
+      flags:
+          DrawCommandFlags.fillExtrusionDataDriven |
+          DrawCommandFlags.fillExtrusionColorDataDriven,
       upload: upload,
     );
     expect(
@@ -425,7 +435,9 @@ void main() {
       vertexCount: count,
       sourceStride: 44,
       shader: ShaderType.fillExtrusion,
-      flags: DrawCommandFlags.fillExtrusionDataDriven,
+      flags:
+          DrawCommandFlags.fillExtrusionDataDriven |
+          DrawCommandFlags.fillExtrusionColorDataDriven,
       upload: (_) {},
     );
     consume(source.address, 1);
@@ -510,6 +522,12 @@ void main() {
         addTearDown(staging.clear);
         for (final (shader, stride, flags) in [
           (ShaderType.fillExtrusion, 12, 0),
+          (
+            ShaderType.fillExtrusion,
+            44,
+            DrawCommandFlags.fillExtrusionDataDriven |
+                DrawCommandFlags.fillExtrusionColorDataDriven,
+          ),
           (
             ShaderType.fillExtrusion,
             44,

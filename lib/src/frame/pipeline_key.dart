@@ -22,6 +22,8 @@ enum RenderPipelineKey {
   fillOutlineTriangulatedPacked,
   fillOutlineTriangulatedDataDriven,
   fillExtrusion,
+  fillExtrusionHeight,
+  fillExtrusionHeightDepth,
   fillExtrusionDataDriven,
   fillExtrusionDepth,
   fillExtrusionDataDrivenDepth,
@@ -163,7 +165,9 @@ RenderPipelineKey pipelineKeyFor({required int shader, required int flags}) =>
         fillExtrusionUsesExpandedGpuLayout(flags)
             ? .fillExtrusionExpandedDataDriven
             : fillExtrusionUsesDataDrivenPipeline(flags)
-            ? .fillExtrusionDataDriven
+            ? fillExtrusionUsesHeightLayout(flags)
+                  ? .fillExtrusionHeight
+                  : .fillExtrusionDataDriven
             : .fillExtrusion,
       _ =>
         drawCommandIsCrossTileMerged(flags)
@@ -185,5 +189,7 @@ RenderPipelineKey? depthPipelineKeyFor({
     : fillExtrusionUsesExpandedGpuLayout(flags)
     ? .fillExtrusionExpandedDataDrivenDepth
     : fillExtrusionUsesDataDrivenPipeline(flags)
-    ? .fillExtrusionDataDrivenDepth
+    ? fillExtrusionUsesHeightLayout(flags)
+          ? .fillExtrusionHeightDepth
+          : .fillExtrusionDataDrivenDepth
     : .fillExtrusionDepth;

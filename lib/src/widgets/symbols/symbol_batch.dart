@@ -1,5 +1,25 @@
 part of 'symbol_overlay.dart';
 
+// Keep the transform outside the repaint boundary so the same shaped glyphs
+// can be composited at a new angle without painting the text again.
+class const _PointPlacement(final MapSymbol symbol, final double ratio) {
+  Matrix4 matrix(_SymbolPositionStore positions) {
+    final data = positions.positioned(symbol).data;
+    final affine = data.textTransform;
+
+    return Matrix4.identity()
+      ..setEntry(0, 0, affine.xx * ratio)
+      ..setEntry(1, 0, affine.xy * ratio)
+      ..setEntry(0, 1, affine.yx * ratio)
+      ..setEntry(1, 1, affine.yy * ratio)
+      ..setTranslationRaw(
+        data.textTranslateX.isFinite ? data.textTranslateX : 0,
+        data.textTranslateY.isFinite ? data.textTranslateY : 0,
+        0,
+      );
+  }
+}
+
 class _SymbolBatch extends MultiChildRenderObjectWidget {
   _SymbolBatch({
     required List<_SymbolPaintItem> paintItems,
@@ -10,6 +30,7 @@ class _SymbolBatch extends MultiChildRenderObjectWidget {
          for (final item in paintItems)
            _DefaultSymbolBatchEntry(
              item.id,
+             point: item.point,
              interactive: item.interactive,
              exposesSemantics: item.exposesSemantics,
            ),
@@ -18,12 +39,20 @@ class _SymbolBatch extends MultiChildRenderObjectWidget {
        super(
          children: [
            for (final item in paintItems)
-             RepaintBoundary(
-               key: ValueKey(item.id),
-               child: item.interactive
-                   ? IgnorePointer(ignoring: !item.visible, child: item.child)
-                   : item.child,
-             ),
+             if (item.point case final point?)
+               Transform(
+                 key: ValueKey(item.id),
+                 alignment: Alignment.center,
+                 transform: point.matrix(positions),
+                 child: RepaintBoundary(child: item.child),
+               )
+             else
+               RepaintBoundary(
+                 key: ValueKey(item.id),
+                 child: item.interactive
+                     ? IgnorePointer(ignoring: !item.visible, child: item.child)
+                     : item.child,
+               ),
          ],
        );
 
@@ -56,6 +85,7 @@ class _SymbolBatch extends MultiChildRenderObjectWidget {
 
 class const _DefaultSymbolBatchEntry(
   final Object id, {
+  required final _PointPlacement? point,
   required final bool interactive,
   required final bool exposesSemantics,
 });
@@ -188,6 +218,10 @@ class _RenderSymbolBatch({
       final anchor = index < _entries.length
           ? _positions.anchor(_entries[index].id) ?? _hiddenPosition
           : _hiddenPosition;
+      if (child is RenderTransform && index < _entries.length) {
+        final point = _entries[index].point;
+        if (point != null) child.transform = point.matrix(_positions);
+      }
       parentData.offset =
           anchor - Offset(child.size.width / 2, child.size.height / 2);
       child = parentData.nextSibling;

@@ -27,6 +27,7 @@ mixin MaplibreBridgeStyleBindings {
   StyleAddSourceD? _styleAddSource;
   StyleSourceIdD? _styleRemoveSource;
   StyleSetGeoJsonD? _styleSetGeoJson;
+  StyleSetGeoJsonBytesD? _styleSetGeoJsonBytes;
   StyleQueryRenderedFeaturesD? _styleQueryRenderedFeatures;
   StyleQuerySourceFeaturesD? _styleQuerySourceFeatures;
   StyleQueryClusterD? _styleQueryCluster;
@@ -267,6 +268,47 @@ mixin MaplibreBridgeStyleBindings {
       'setGeoJsonSource',
       feature: 'runtime sources',
     );
+    return _sendGeoJson(sourceId, (id, callback) {
+      final data = geojson.toNativeUtf8();
+      try {
+        return update(id, data, callback);
+      } finally {
+        malloc.free(data);
+      }
+    });
+  }
+
+  /// Copies UTF-8 bytes before returning. Completion follows [setGeoJsonSourceJson].
+  Future<bool> setGeoJsonSourceBytes(String sourceId, Uint8List geojson) {
+    _lifecycle.ensureActive();
+    final update = _styleSetGeoJsonBytes;
+    if (update == null) {
+      if (geojson.contains(0)) throw ArgumentError('Invalid GeoJSON');
+
+      try {
+        return setGeoJsonSourceJson(sourceId, utf8.decode(geojson));
+      } on FormatException {
+        throw ArgumentError('Invalid UTF-8 in GeoJSON');
+      }
+    }
+
+    return _sendGeoJson(sourceId, (id, callback) {
+      final data = malloc<Uint8>(math.max(1, geojson.length));
+      try {
+        data.asTypedList(geojson.length).setAll(0, geojson);
+
+        return update(id, data, geojson.length, callback);
+      } finally {
+        malloc.free(data);
+      }
+    });
+  }
+
+  Future<bool> _sendGeoJson(
+    String sourceId,
+    int Function(Pointer<Utf8>, Pointer<NativeFunction<GeoJsonCompletionN>>)
+    send,
+  ) {
     final result = Completer<bool>();
     late final NativeCallable<GeoJsonCompletionN> callback;
     callback = NativeCallable<GeoJsonCompletionN>.listener((int status) {
@@ -284,15 +326,13 @@ mixin MaplibreBridgeStyleBindings {
       }
     });
     final id = sourceId.toNativeUtf8();
-    final data = geojson.toNativeUtf8();
     final bool accepted;
     try {
-      accepted = update(id, data, callback.nativeFunction) != 0;
+      accepted = send(id, callback.nativeFunction) != 0;
     } catch (_) {
       callback.close();
       rethrow;
     } finally {
-      calloc.free(data);
       calloc.free(id);
     }
     if (!accepted) {
