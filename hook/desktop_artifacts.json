@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "baseUrl": "https://github.com/hyshu/maplibre_flutter_gpu/releases/download/v0.4.0/",
+  "baseUrl": "https://github.com/hyshu/maplibre_flutter_gpu/releases/download/v0.4.1/",
   "artifacts": [
-    {"os":"linux","architecture":"x64","archive":"native-linux-x64.tar.gz","member":"linux/x64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"16d6a4f752e8f4e00420c239ae26eb9f9ec0a47030635ff4f92ec23ef0a7814e"},
-    {"os":"linux","architecture":"arm64","archive":"native-linux-arm64.tar.gz","member":"linux/arm64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"94d151f8ec8eaafde1bebd3db9f43e44e465f4fa716347f67d5bca6cd98b735f"},
-    {"os":"windows","architecture":"x64","archive":"native-windows-x64.tar.gz","member":"windows/x64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"e04958023c4da9700815c9c238a7ffb4bc826f43ec97ea1bd265aca677d25ec9"},
-    {"os":"windows","architecture":"arm64","archive":"native-windows-arm64.tar.gz","member":"windows/arm64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"a74866aa68e78ab38f8f69d0857be3eaba3c382cd4fb6632eedf6e51d1fbaa69"}
+    {"os":"linux","architecture":"x64","archive":"native-linux-x64.tar.gz","member":"linux/x64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"76874a9e8819eebd781ded36d218c4e30679c28fdf6ea407fcde916ff03ba26e"},
+    {"os":"linux","architecture":"arm64","archive":"native-linux-arm64.tar.gz","member":"linux/arm64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"b28496fe8cdf9082ae275087a6387c121ad0fce62e3d102c2294598f90f2cf9d"},
+    {"os":"windows","architecture":"x64","archive":"native-windows-x64.tar.gz","member":"windows/x64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"4e9e975d244411381e266a4747c7e53b9a8f2f3a048cc3b1108d3dfac08fa9b2"},
+    {"os":"windows","architecture":"arm64","archive":"native-windows-arm64.tar.gz","member":"windows/arm64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"cf3a14739a063260ff6f7984dd1fcae1b3d8d14a6c613a9f2bad451bba601ce6"}
   ]
 }

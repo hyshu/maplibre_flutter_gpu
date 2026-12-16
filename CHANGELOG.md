@@ -1,3 +1,12 @@
+## 0.4.1
+
+* Remove the package's dependency on Flutter's Material widgets. Apps can
+  use the package without adding `material_ui`.
+* Fix overlapping characters in road labels near placement anchors.
+* Add `MapLibreMapController.setGeoJsonSourceBytes` to update a GeoJSON
+  source directly from UTF-8 bytes.
+* Reduce map startup time, rendering latency, and GPU memory use.
+
 ## 0.4.0
 
 * Add GeoJSON point clustering.
