@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
 import '../controller/maplibre_map_controller.dart';
 import 'controls/control_options.dart';
@@ -12,6 +12,7 @@ export 'controls/scale_bar.dart';
 export 'controls/style_attribution.dart';
 
 part 'controls/attribution_dialog.dart';
+part 'controls/control_button.dart';
 part 'controls/default_controls.dart';
 
 double _finiteOrFallback(double value, double fallback) =>
@@ -277,12 +278,22 @@ class const MapLibreMapControls({
   Future<void> _showAttribution(BuildContext context) async {
     final builder = attributionDialogBuilder;
     if (builder == null) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => _AttributionControllerScope(
-        controller: controller,
-        onLinkTap: onAttributionLinkTap,
-        child: Builder(builder: builder),
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final themes = InheritedTheme.capture(from: context, to: navigator.context);
+    await navigator.push<void>(
+      RawDialogRoute<void>(
+        barrierColor: const Color(0x52000000),
+        barrierLabel: 'Dismiss map attribution',
+        traversalEdgeBehavior: .closedLoop,
+        pageBuilder: (context, _, _) => SafeArea(
+          child: themes.wrap(
+            _AttributionControllerScope(
+              controller: controller,
+              onLinkTap: onAttributionLinkTap,
+              child: Builder(builder: builder),
+            ),
+          ),
+        ),
       ),
     );
   }

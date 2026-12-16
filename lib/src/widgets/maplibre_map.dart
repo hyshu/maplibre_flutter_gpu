@@ -578,8 +578,8 @@ class MapLibreMap extends StatefulWidget {
 
   /// The builder used for the dialog opened by the attribution button.
   ///
-  /// The widget is shown with [showDialog]. If this builder is null, the button
-  /// can remain visible but its callback does not open a dialog.
+  /// The widget is shown as a modal on the root [Navigator]. If this builder is
+  /// null, the button can remain visible but its callback does not open a dialog.
   ///
   /// Defaults to [defaultAttributionDialogBuilder].
   final WidgetBuilder? attributionDialogBuilder;

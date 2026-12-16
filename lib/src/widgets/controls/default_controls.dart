@@ -39,16 +39,25 @@ class const _CompassButton({
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 150),
         opacity: facingNorth ? 0 : 1,
-        child: Material(
-          color: Colors.white.withValues(alpha: 0.9),
+        child: PhysicalModel(
+          color: const Color(0xE6FFFFFF),
           elevation: 2,
-          shape: const CircleBorder(),
-          child: IconButton(
+          shape: .circle,
+          child: _ControlButton(
+            shape: const CircleBorder(),
             tooltip: 'Reset bearing to north',
-            onPressed: onPressed,
-            icon: Transform.rotate(
-              angle: -bearing * math.pi / 180,
-              child: const Icon(Icons.navigation, color: Color(0xFFE53935)),
+            onPressed: facingNorth ? null : onPressed,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: Transform.rotate(
+                  angle: -bearing * math.pi / 180,
+                  child: const CustomPaint(
+                    size: Size.square(24),
+                    painter: _ControlIconPainter(.compass, Color(0xFFE53935)),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -59,16 +68,17 @@ class const _CompassButton({
 
 class const _MapLibreLogo() extends StatelessWidget {
   @override
-  Widget build(context) => DecoratedBox(
+  Widget build(context) => const DecoratedBox(
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.88),
-      borderRadius: BorderRadius.circular(4),
+      color: Color(0xE0FFFFFF),
+      borderRadius: BorderRadius.all(Radius.circular(4)),
     ),
-    child: const Padding(
+    child: Padding(
       padding: EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       child: Text(
         'MapLibre',
         style: TextStyle(
+          inherit: false,
           color: Color(0xFF263238),
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -81,17 +91,21 @@ class const _MapLibreLogo() extends StatelessWidget {
 class const _AttributionButton({required final VoidCallback onPressed})
     extends StatelessWidget {
   @override
-  Widget build(context) => Material(
-    color: Colors.white.withValues(alpha: 0.88),
-    shape: const CircleBorder(),
-    child: IconButton(
-      style: IconButton.styleFrom(tapTargetSize: .shrinkWrap),
-      constraints: const BoxConstraints.tightFor(width: 24, height: 24),
-      padding: EdgeInsets.zero,
-      iconSize: 15,
+  Widget build(context) => DecoratedBox(
+    decoration: const BoxDecoration(color: Color(0xE0FFFFFF), shape: .circle),
+    child: _ControlButton(
+      shape: const CircleBorder(),
       tooltip: 'Map attribution',
       onPressed: onPressed,
-      icon: const Icon(Icons.info_outline),
+      child: const SizedBox.square(
+        dimension: 24,
+        child: Center(
+          child: CustomPaint(
+            size: Size.square(15),
+            painter: _ControlIconPainter(.attribution, Color(0xFF263238)),
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -111,19 +125,20 @@ class const _ScaleBar({required final ScaleBarValue value})
             value.label,
             maxLines: 1,
             style: const TextStyle(
-              color: Colors.black,
+              inherit: false,
+              color: Color(0xFF000000),
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              shadows: [Shadow(color: Colors.white, blurRadius: 2)],
+              shadows: [Shadow(color: Color(0xFFFFFFFF), blurRadius: 2)],
             ),
           ),
           Container(
             height: 6,
             decoration: const BoxDecoration(
               border: Border(
-                left: BorderSide(color: Colors.black, width: 2),
-                right: BorderSide(color: Colors.black, width: 2),
-                bottom: BorderSide(color: Colors.black, width: 2),
+                left: BorderSide(color: Color(0xFF000000), width: 2),
+                right: BorderSide(color: Color(0xFF000000), width: 2),
+                bottom: BorderSide(color: Color(0xFF000000), width: 2),
               ),
             ),
           ),
@@ -131,4 +146,58 @@ class const _ScaleBar({required final ScaleBarValue value})
       ),
     ),
   );
+}
+
+enum _ControlIcon { compass, attribution, externalLink }
+
+class const _ControlIconPainter(final _ControlIcon icon, final Color color)
+    extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final paint = Paint()..color = color;
+    final stroke = Paint()
+      ..color = color
+      ..style = .stroke
+      ..strokeWidth = 2
+      ..strokeCap = .round
+      ..strokeJoin = .round;
+    switch (icon) {
+      case .compass:
+        canvas.drawPath(
+          Path()
+            ..moveTo(12, 3)
+            ..lineTo(19.5, 21)
+            ..lineTo(12, 17.5)
+            ..lineTo(4.5, 21)
+            ..close(),
+          paint,
+        );
+      case .attribution:
+        canvas.drawCircle(const Offset(12, 12), 9, stroke);
+        canvas.drawCircle(const Offset(12, 8), 1, paint);
+        canvas.drawLine(const Offset(12, 12), const Offset(12, 16), stroke);
+      case .externalLink:
+        canvas.drawPath(
+          Path()
+            ..moveTo(18, 13)
+            ..lineTo(18, 19)
+            ..lineTo(5, 19)
+            ..lineTo(5, 6)
+            ..lineTo(11, 6)
+            ..moveTo(14, 5)
+            ..lineTo(19, 5)
+            ..lineTo(19, 10)
+            ..moveTo(19, 5)
+            ..lineTo(11, 13),
+          stroke,
+        );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_ControlIconPainter oldDelegate) =>
+      icon != oldDelegate.icon || color != oldDelegate.color;
 }

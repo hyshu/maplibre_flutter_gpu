@@ -1,9 +1,12 @@
 import 'dart:math' show Point;
 
+import 'package:flutter/services.dart' show LogicalKeyboardKey, SystemChannels;
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 import 'package:maplibre_flutter_gpu/src/widgets/map_controls.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart'
+    show AlertDialog, MaterialApp, TextButton;
 
 class _AttributionController extends Fake implements MapLibreMapController {
   @override
@@ -17,13 +20,26 @@ class _AttributionController extends Fake implements MapLibreMapController {
 }
 
 class _CompassController extends Fake implements MapLibreMapController {
+  var resetCount = 0;
+
   @override
   CameraPosition get cameraPosition =>
       const CameraPosition(target: LatLng(0, 0), bearing: 45);
 
   @override
-  Future<void> resetNorth() async {}
+  Future<void> resetNorth() async {
+    resetCount++;
+  }
 }
+
+Widget _widgetsApp(Widget home) => WidgetsApp(
+  color: const Color(0xFFFFFFFF),
+  home: home,
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+);
 
 void main() {
   testWidgets('external ownership disables compass reset and retains bearing', (
@@ -139,23 +155,24 @@ void main() {
   testWidgets('logo and attribution controls honor configured corners', (
     tester,
   ) async {
+    final controller = _CompassController();
     await tester.pumpWidget(
-      const MaterialApp(
-        home: SizedBox(
+      _widgetsApp(
+        SizedBox(
           width: 300,
           height: 200,
           child: MapLibreMapControls(
-            mapSize: Size(300, 200),
-            controller: null,
-            compassEnabled: false,
+            mapSize: const Size(300, 200),
+            controller: controller,
+            compassEnabled: true,
             logoEnabled: true,
             logoViewPosition: .topLeft,
-            logoViewMargins: Point(12, 14),
+            logoViewMargins: const Point(12, 14),
             compassViewPosition: null,
             compassViewMargins: null,
             attributionButtonEnabled: true,
             attributionButtonPosition: .bottomRight,
-            attributionButtonMargins: Point(9, 11),
+            attributionButtonMargins: const Point(9, 11),
             scaleControlEnabled: false,
             scaleControlPosition: .bottomLeft,
             scaleControlUnit: .metric,
@@ -181,19 +198,40 @@ void main() {
     );
     expect(attributionPosition.right, 9);
     expect(attributionPosition.bottom, 11);
-    expect(tester.getSize(find.byType(IconButton)), const Size.square(24));
+    expect(
+      tester.getSize(find.byTooltip('Map attribution')),
+      const Size.square(24),
+    );
+
+    await tester.tap(find.byTooltip('Reset bearing to north'));
+    expect(controller.resetCount, 1);
 
     await tester.tap(find.byTooltip('Map attribution'));
     await tester.pumpAndSettle();
-    expect(find.text('Map attribution'), findsWidgets);
+    expect(find.text('Map attribution'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Map attribution'), findsNothing);
   });
 
-  testWidgets('populated attribution dialog lays out its source list', (
-    tester,
-  ) async {
+  testWidgets('attribution works with WidgetsApp alone', (tester) async {
+    final openedLinks = <Uri>[];
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? copiedText;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        final arguments = call.arguments as Map<Object?, Object?>;
+        copiedText = arguments['text'] as String;
+      }
+
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
     await tester.pumpWidget(
-      MaterialApp(
-        home: MapLibreMapControls(
+      _widgetsApp(
+        MapLibreMapControls(
           mapSize: const Size(300, 200),
           controller: _AttributionController(),
           compassEnabled: false,
@@ -208,15 +246,29 @@ void main() {
           scaleControlEnabled: false,
           scaleControlPosition: .bottomLeft,
           scaleControlUnit: .metric,
+          onAttributionLinkTap: openedLinks.add,
         ),
       ),
     );
-    await tester.tap(find.byTooltip('Map attribution'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('© OpenStreetMap contributors'), findsOneWidget);
-    expect(find.text('https://openstreetmap.org/copyright'), findsOneWidget);
+    final label = find.text('© OpenStreetMap contributors');
+    const url = 'https://openstreetmap.org/copyright';
+    expect(label, findsOneWidget);
+    expect(find.text(url), findsOneWidget);
+    await tester.tap(label);
+    expect(openedLinks, [Uri.parse(url)]);
+
+    await tester.longPress(find.text(url));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    expect(copiedText, url);
   });
 
   testWidgets('attribution control can be disabled', (tester) async {
@@ -349,7 +401,8 @@ void main() {
       ),
     );
 
-    expect(find.byType(IconButton), findsNothing);
+    expect(find.byTooltip('Reset bearing to north'), findsNothing);
+    expect(find.byTooltip('Map attribution'), findsNothing);
     expect(find.text('MapLibre'), findsNothing);
   });
 }
