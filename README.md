@@ -100,7 +100,7 @@ fl_dart_project_set_enable_flutter_gpu(project, TRUE);
 
 ### Add a map
 
-Add the `material_ui` dependency and place a `MapLibreMap` in your app.
+Add a `MapLibreMap` to your app. The example below uses `material_ui`.
 
 ```dart
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
