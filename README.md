@@ -30,37 +30,28 @@ and stay synchronized while the camera moves.
 
 ## Place 3D objects in map space
 
-Because the map is rendered with Flutter GPU, you can render custom geometry
-directly in the map's 3D coordinate space from Dart.
+Use Flutter GPU from Dart to draw custom geometry in map coordinates, from
+a 3D pin to a car moving along a road.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/hyshu/maplibre_flutter_gpu/main/doc/images/custom-3d-rendering.gif" alt="Custom 3D rendering on a Flutter GPU map" width="400" height="400">
 </p>
 
-New to Flutter GPU? That is fine. Modern LLMs can already help implement a
-surprisingly wide range of Flutter GPU effects.
-
-Turn a flat map pin into a 3D object positioned in geographic space. Animate
-cars along roads. If you want to go further, you could even build a flight
-simulator or an FPS game around a real map.
-
 ## Supported platforms
 
-MapLibre Flutter GPU currently supports the following platforms.
-
 - iOS 15.5 or later
-- Android
+- Android 10 (API level 29) or later
 - macOS 14.3 or later
 - Windows x64 and ARM64
 - Linux x64 and ARM64
 
-Web is not supported because Flutter GPU is unavailable there.
+Web is unsupported because Flutter GPU is unavailable there.
 
 ## Getting started
 
-Flutter 3.50.0 or later is required.
+### Installation
 
-Add MapLibre Flutter GPU to your project with this command.
+Flutter 3.50.0 or later is required.
 
 ```bash
 flutter pub add maplibre_flutter_gpu
@@ -100,48 +91,135 @@ fl_dart_project_set_enable_flutter_gpu(project, TRUE);
 
 ### Add a map
 
-Add a `MapLibreMap` to your app. The example below uses `material_ui`.
+Place `MapLibreMap` in a widget with a bounded size, such as a scaffold body.
 
 ```dart
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
-import 'package:material_ui/material_ui.dart';
 
-class MapPage extends StatefulWidget {
-  const MapPage({super.key});
+final map = MapLibreMap(
+  styleString: MapLibreStyles.openfreemapLiberty,
+  initialCameraPosition: const CameraPosition(
+    target: LatLng(35.6812, 139.7671),
+    zoom: 13,
+  ),
+);
+```
 
-  @override
-  State<MapPage> createState() => _MapPageState();
-}
+## Usage
 
-class _MapPageState extends State<MapPage> {
-  MapLibreMapController? _controller;
+### Interactive Flutter markers
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: MapLibreMap(
-      styleString: MapLibreStyles.openfreemapLiberty,
-      initialCameraPosition: const CameraPosition(
-        target: LatLng(35.6812, 139.7671),
-        zoom: 13,
-      ),
-      onMapCreated: (controller) {
-        _controller = controller;
-      },
-    ),
-    floatingActionButton: FloatingActionButton(
-      onPressed: () {
-        _controller?.animateCamera(
-          CameraUpdate.newLatLngZoom(
-            const LatLng(35.6586, 139.7454),
-            15,
+Store the controller in your widget's state. Use `overlayBuilder` to update
+the marker position as the map moves. This example uses `material_ui` for
+the button and icon.
+
+```dart
+MapLibreMapController? _controller;
+
+Widget buildMap(VoidCallback onMarkerTap) {
+  const station = LatLng(35.6812, 139.7671);
+
+  return MapLibreMap(
+    styleString: MapLibreStyles.openfreemapLiberty,
+    initialCameraPosition: const CameraPosition(target: station, zoom: 13),
+    onMapCreated: (controller) => _controller = controller,
+    overlayBuilder: (context, frame) {
+      final position = _controller?.toScreenOffset(station);
+      if (position == null) return null;
+
+      return Stack(
+        children: [
+          Positioned(
+            left: position.dx,
+            top: position.dy,
+            child: FractionalTranslation(
+              translation: const Offset(-0.5, -1),
+              child: IconButton(
+                onPressed: onMarkerTap,
+                icon: const Icon(Icons.location_pin),
+              ),
+            ),
           ),
-        );
-      },
-      child: const Icon(Icons.location_searching),
-    ),
+        ],
+      );
+    },
   );
 }
 ```
+
+### Customizing 3D buildings
+
+Use `fillExtrusionRendererBuilder` to customize individual layers. Return
+`null` to keep the default rendering for other layers.
+
+```dart
+class HiddenBuildings extends FillExtrusionRenderer {
+  const HiddenBuildings(this.ids);
+
+  final Set<Object> ids;
+
+  @override
+  bool isVisible(FillExtrusionPart part) => !ids.contains(part.featureId);
+}
+```
+
+```dart
+MapLibreMap(
+  styleString: MapLibreStyles.openfreemapLiberty,
+  fillExtrusionRendererBuilder: (layer) =>
+      layer.id == 'building-3d' ? const HiddenBuildings({42}) : null,
+)
+```
+
+Replace `42` with a feature ID from your tiles. If one feature contains
+multiple buildings, use `part.polygonIndex` to distinguish them.
+
+### User location
+
+Your app manages permissions and supplies location updates. Pass
+`MapUserLocation` to show the position, heading, and accuracy area.
+
+```dart
+MapLibreMap(
+  userLocation: MapUserLocation(
+    position: const LatLng(35.6812, 139.7671),
+    headingDegrees: 45,
+    accuracyMeters: 30,
+  ),
+)
+```
+
+### Map controller
+
+Use the controller from `onMapCreated` to move the camera or update the map.
+Wait for `onStyleLoadedCallback` before changing layers or sources.
+
+```dart
+_controller?.animateCamera(
+  CameraUpdate.newLatLngZoom(const LatLng(35.6586, 139.7454), 15),
+);
+```
+
+The map owns its controller. Do not dispose of it yourself or use it after
+the map widget is removed.
+
+To control the camera from another widget, pass `cameraPosition`. While it
+is set, camera gestures are disabled and controller calls that move the
+camera throw `StateError`.
+
+## Examples
+
+- [Interactive markers and camera movement](example/)
+- [Style controls and location tracking](examples/map_style_controls/)
+- [Point clustering](examples/map_clusters/)
+- [Heatmap and hillshade layers](examples/map_layers/)
+- [Custom 3D rendering](examples/gpu_map_scene/)
+- [Android TV navigation](examples/tv_map_explorer/)
+
+## API reference
+
+See the [API documentation](https://pub.dev/documentation/maplibre_flutter_gpu/latest/)
+for all widget options, controller methods, and rendering hooks.
 
 ## MapLibreMap constructor
 
@@ -233,252 +311,6 @@ map's shared depth buffer. Use this matrix directly in Flutter GPU vertex
 shaders without another OpenGL depth conversion. Its X/Y inputs are
 origin-relative world pixels, and its Z input is altitude in meters.
 
-`MapLibreMap` creates and owns its `MapLibreMapController`. Receive the
-controller through `onMapCreated`, then use it to move the camera, change the
-style, manage layers, inspect source metadata, and convert between geographic
-and screen coordinates. Do not dispose the controller yourself.
-
-### Customizing 3D buildings
-
-`fillExtrusionRendererBuilder` returns a `FillExtrusionRenderer` for a
-fill-extrusion style layer, or null to keep MapLibre's rendering. The map keeps
-tile loading, depth testing, and pass planning. A renderer can:
-
-- hide individual buildings with `isVisible`,
-- shade surfaces with a `FillExtrusionMaterial` fragment shader,
-- replace geometry in both color and depth passes with `buildMesh`, and
-- receive each tile's extruded geometry in `didAddTile`, for example to build
-  collision shapes or debris effects.
-
-Each `FillExtrusionPart` is one polygon of a feature. Sources such as
-OpenMapTiles merge buildings with equal attributes into one multipolygon, so
-parts address individual buildings. Notify `repaint` after visibility or the
-material changes.
-
-```dart
-class HiddenBuildings extends FillExtrusionRenderer {
-  HiddenBuildings(this.hidden) : super(repaint: hidden);
-
-  /// Hidden buildings by feature identifier and polygon index.
-  final ValueNotifier<Set<(Object?, int)>> hidden;
-
-  @override
-  bool isVisible(FillExtrusionPart part) =>
-      !hidden.value.contains((part.featureId, part.polygonIndex));
-}
-
-// Create the renderer once, for example in State.initState.
-final hidden = ValueNotifier<Set<(Object?, int)>>({});
-final buildings = HiddenBuildings(hidden);
-
-MapLibreMap(
-  styleString: style,
-  fillExtrusionRendererBuilder: (layer) =>
-      layer.id == 'building-3d' ? buildings : null,
-)
-
-// Later, hide a building and repaint the current frame.
-hidden.value = {...hidden.value, (featureId, polygonIndex)};
-```
-
-A material supplies a fragment shader from the application's shader bundle.
-The map's vertex shader provides MapLibre's lit color, the tile position, the
-outward surface normal with the height fraction, and the ring distance with its
-meter scale. Up to eight floats of application data per vertex are available
-through `customAttributes`. See `FillExtrusionMaterial` for the exact inputs.
-
-`buildMesh(tile)` can return a `FillExtrusionMesh` with replacement positions,
-height anchors, 3D normals, triangle indices, and a source vertex mapping.
-Source mappings preserve each building part's evaluated paint, visibility, and
-material attributes. Each vertex height is a fraction between the part's
-evaluated base and height plus an optional offset in meters, so replacements
-follow zoom-dependent heights and paint transitions. Return null to keep the
-native mesh, or reuse the same mesh object to retain its GPU buffers.
-Generation runs synchronously, so cache results or compute expensive meshes
-separately and notify `repaint` when ready.
-
-For animated material uniforms, notify `MapLibreMap.gpuRepaint` to redraw the
-retained frame without re-evaluating geometry or visibility.
-
-### User location
-
-Pass a `MapUserLocation` to display a location dot, a heading arrow, and an
-accuracy area. The application acquires the location and owns permissions and
-subscriptions. This package does not start location services or follow the
-location automatically.
-
-```dart
-MapLibreMap(
-  userLocation: MapUserLocation(
-    position: const LatLng(35.6812, 139.7671),
-    headingDegrees: 45,
-    accuracyMeters: 30,
-  ),
-  userLocationBuilder: (context, state) => MapUserLocationMarker(
-    state: state,
-    color: Colors.deepPurple,
-    accuracyColor: Colors.deepPurple.withValues(alpha: 0.15),
-  ),
-)
-```
-
-The [style controls example](examples/map_style_controls) uses `geolocator` for
-foreground location updates, permission handling, and an explicit follow
-control. Panning stops follow while location display continues. Applications
-can use any location provider, including recorded or simulated data.
-
-### Interactive Flutter markers
-
-Use `overlayBuilder` or an external `Stack` with the controller's coordinate
-conversion methods to place Flutter widgets at geographic coordinates.
-
-`overlayBuilder` runs when map frame metadata changes.
-
-```dart
-MapLibreMap(
-  onMapCreated: (controller) => _controller = controller,
-  overlayBuilder: (context, frame) {
-    final position = _controller?.toScreenOffset(markerCoordinate);
-    if (position == null) return null;
-
-    return Stack(
-      children: [
-        Positioned(
-          left: position.dx,
-          top: position.dy,
-          child: const Icon(Icons.location_pin),
-        ),
-      ],
-    );
-  },
-)
-```
-
-With an external `Stack`, listen to the controller and rebuild to update
-`position` when the camera or viewport size changes.
-
-```dart
-final position = _controller?.toScreenOffset(markerCoordinate);
-
-Stack(
-  fit: StackFit.expand,
-  children: [
-    MapLibreMap(
-      trackCameraPosition: true,
-      onMapCreated: (controller) => _controller = controller,
-    ),
-    if (position != null)
-      Positioned(
-        left: position.dx,
-        top: position.dy,
-        child: const Icon(Icons.location_pin),
-      ),
-  ],
-)
-```
-
-See the [`example`](example/) app for controller listener setup and cleanup.
-
-### Clustering points
-
-Add a GeoJSON source with `cluster: true`, then style its clusters and points
-with filters on `point_count`. MapLibre groups nearby points natively, so
-clusters update with the camera without Dart work per frame.
-
-```dart
-await controller.addSource(
-  'earthquakes',
-  GeojsonSourceProperties(
-    data: earthquakes,
-    cluster: true,
-    clusterRadius: 50,
-    clusterProperties: {
-      'maxMag': ['max', ['get', 'mag']],
-    },
-  ),
-);
-await controller.addCircleLayer(
-  'earthquakes',
-  'clusters',
-  const CircleLayerProperties(circleColor: '#51bbd6', circleRadius: 20),
-  filter: ['has', 'point_count'],
-);
-await controller.addSymbolLayer(
-  'earthquakes',
-  'cluster-count',
-  const SymbolLayerProperties(
-    textField: ['get', 'point_count_abbreviated'],
-    textFont: ['Noto Sans Bold'],
-  ),
-  filter: ['has', 'point_count'],
-);
-```
-
-Tap handling uses feature queries. A cluster feature carries `cluster_id`,
-which the cluster methods accept.
-
-```dart
-onMapClick: (point, coordinates) async {
-  final features = await controller.queryRenderedFeatures(point, ['clusters']);
-  if (features.isEmpty) return;
-  final zoom = await controller.getClusterExpansionZoom(
-    'earthquakes',
-    features.first['properties']['cluster_id'] as int,
-  );
-  await controller.animateCamera(CameraUpdate.newLatLngZoom(coordinates, zoom.toDouble()));
-},
-```
-
-Cluster labels are Flutter widgets like every other symbol. In
-`symbolTextBuilder`, `symbol.data.featureId` is the cluster ID of a cluster
-label. `setGeoJsonSource` replaces the data and parses it off the UI thread.
-See [`examples/map_clusters`](examples/map_clusters/) for a complete sample.
-
-### Externally controlled cameras
-
-Pass `cameraPosition` when another widget or controller owns the camera.
-Changing the value updates the map without animation. Inputs received while
-initialization or a frame is pending are coalesced to the latest position.
-The current value is reapplied after style changes, viewport changes, and app
-resume.
-
-```dart
-MapLibreMap(
-  cameraPosition: camera,
-  cameraConstrainMode: CameraConstrainMode.none,
-  styleString: MapLibreStyles.openfreemapLiberty,
-  onFrame: (frame) {
-    debugPrint('Frame ${frame.sequence}: ${frame.camera}');
-  },
-)
-```
-
-While `cameraPosition` is non-null, camera gestures and compass reset are
-disabled. Controller camera mutations throw `StateError`. Camera queries,
-style operations, and map tap callbacks remain available. Setting the property
-to null restores local camera control at the current position.
-
-`CameraConstrainMode.none` disables viewport correction. Geographic target
-bounds, zoom limits, and tilt limits still apply. The native minimum zoom is 0.
-Leaving the mode null retains the default correction for the configured bounds.
-An explicit mode throws `UnsupportedError` when the loaded bridge lacks support.
-
-### Style-dependent operations
-
-For operations that depend on the loaded style, wait for
-`onStyleLoadedCallback`.
-
-```dart
-MapLibreMap(
-  onMapCreated: (controller) {
-    _controller = controller;
-  },
-  onStyleLoadedCallback: () async {
-    await _controller?.setLayerVisibility('building-3d', true);
-  },
-)
-```
-
 ## MapLibreMapController
 
 The controller is used to change a map after it has been created. Save the
@@ -548,23 +380,11 @@ instance received by `onMapCreated` for later use.
 | `isRenderingPaused` | Whether rendering has been explicitly paused on this map. |
 | `setRenderingPaused(paused: ...)` | Pauses or resumes rendering while keeping the last completed display. |
 
-The controller belongs to its `MapLibreMap`. Do not call `dispose()` yourself
-and do not use it after the map widget has been removed.
+## Project status
 
-See the [`example`](example/) app and the standalone [`examples`](examples/)
-for Flutter markers, runtime style controls, point clustering, heatmap and
-hillshade layers, and custom Flutter GPU rendering.
-
-For implementation boundaries and validation commands, see the
-[source layout guide](doc/architecture.md).
-
----
-
-This package is currently in beta. API and runtime stability are not
-guaranteed. Android in particular still needs testing across a wider range of
-devices and environments.
-
-Bug reports, device compatibility results, and other feedback are welcome in
+This package is in beta. APIs and runtime behavior may change. Please report
+bugs and Android device compatibility results in
 [GitHub Issues](https://github.com/hyshu/maplibre_flutter_gpu/issues).
 
-This is an independent community project. It is not affiliated with or endorsed by the MapLibre organization.
+This independent community project is not affiliated with or endorsed by
+the MapLibre organization.
