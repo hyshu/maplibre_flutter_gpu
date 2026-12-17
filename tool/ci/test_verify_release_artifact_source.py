@@ -80,6 +80,23 @@ class ReleaseArtifactSourceTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(path, result.stderr)
 
+    def test_only_windows_visual_unzip_setup_is_compatible(self):
+        path = ".github/workflows/ci.yml"
+        setup = b"      - name: Set up Flutter\n"
+        step = (
+            b"      - name: Install unzip for Flutter SDK extraction\n"
+            b"        run: choco install unzip --yes --no-progress\n\n"
+        )
+        before = b"  windows_visual:\n    steps:\n" + setup + b"  native:\n    steps:\n" + setup
+        self.write(path, before)
+        self.source = self.commit()
+        self.write(path, before.replace(setup, step + setup, 1))
+        self.assert_allowed(self.commit())
+        self.write(path, before.replace(setup, step + setup))
+        self.assert_rejected(self.commit(), path)
+        self.write(path, before.replace(setup, step + setup, 1) + b"        run: build\n")
+        self.assert_rejected(self.commit(), path)
+
     def test_identical_source_is_compatible(self):
         self.assert_allowed(self.source)
 

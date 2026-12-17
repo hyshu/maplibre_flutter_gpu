@@ -96,6 +96,21 @@ def _normalize_lockfile(content: bytes, expected: bytes) -> bytes:
     return content[:start] + normalized + content[end:]
 
 
+def _verify_windows_visual_setup(before: bytes, after: bytes) -> None:
+    """Allow only the unzip prerequisite in the Windows visual test job."""
+    job = re.search(rb"^  windows_visual:\n.*?(?=^  [^ ])", before, re.M | re.S)
+    setup = b"      - name: Set up Flutter\n"
+    step = (
+        b"      - name: Install unzip for Flutter SDK extraction\n"
+        b"        run: choco install unzip --yes --no-progress\n\n"
+    )
+    if not job or job[0].count(setup) != 1 or step in job[0]:
+        raise ValueError("unexpected Windows visual job")
+    offset = before.index(setup, job.start())
+    if after != before[:offset] + step + before[offset:]:
+        raise ValueError("changes outside Windows visual SDK extraction")
+
+
 def _non_native_path(path: str) -> bool:
     if path in NON_NATIVE_FILES:
         return True
@@ -131,7 +146,8 @@ def verify_source(repository: Path, artifact_source: str, release: str) -> None:
             continue
         path = raw_path.decode("utf-8", errors="surrogateescape")
         try:
-            if path not in VERSION_FILES and path not in LOCKFILES:
+            workflow = path == ".github/workflows/ci.yml"
+            if not workflow and path not in VERSION_FILES and path not in LOCKFILES:
                 if not _non_native_path(path):
                     raise ValueError("native input, native-facing Dart, or unclassified path")
             entries = [
@@ -143,13 +159,16 @@ def verify_source(repository: Path, artifact_source: str, release: str) -> None:
                 raise ValueError("only regular files are allowed")
             if all(modes) and modes[0] != modes[1]:
                 raise ValueError("file mode changed")
-            if path in VERSION_FILES or path in LOCKFILES:
+            if workflow or path in VERSION_FILES or path in LOCKFILES:
                 if not all(modes):
-                    raise ValueError("version files must exist in both commits")
+                    raise ValueError("compared files must exist in both commits")
                 contents = [
                     _git(repository, "show", f"{commit}:{path}")
                     for commit in (source_sha, target_sha)
                 ]
+                if workflow:
+                    _verify_windows_visual_setup(*contents)
+                    continue
                 normalized = [
                     _normalize_lockfile(content, version)
                     if path in LOCKFILES

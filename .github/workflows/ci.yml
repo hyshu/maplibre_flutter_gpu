@@ -575,6 +575,9 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Install unzip for Flutter SDK extraction
+        run: choco install unzip --yes --no-progress
+
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
