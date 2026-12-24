@@ -1,6 +1,9 @@
 // MapLibre background-pattern vertex shader. The split pixel coordinate keeps
 // repeating patterns stable at high zoom and across wrapped worlds.
 #version 460 core
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
 
 layout(location = 0) in vec2 a_pos;
 
@@ -48,7 +51,11 @@ vec2 get_pattern_pos(
 }
 
 void main() {
+#ifdef MLN_GLOBE
+    gl_Position = globe_tile(a_pos, drawable.matrix);
+#else
     gl_Position = drawable.matrix * vec4(a_pos, 0.0, 1.0);
+#endif
     v_pos_a = get_pattern_pos(
         drawable.pixel_coord_upper,
         drawable.pixel_coord_lower,

@@ -37,8 +37,12 @@ bool rendererSupportsShader(int shader) =>
     shader == ShaderType.background ||
     shader == ShaderType.backgroundPattern ||
     shader == ShaderType.circle ||
+    shader == ShaderType.colorRelief ||
     shader == ShaderType.raster ||
     shader == ShaderType.clippingMask ||
+    shader == ShaderType.globeDepth ||
+    shader == ShaderType.sky ||
+    shader == ShaderType.atmosphere ||
     isLineShader(shader);
 
 /// Classifies one command from the fields the decode loop reads.

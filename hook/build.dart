@@ -75,12 +75,42 @@ void main(List<String> args) async => await build(args, (input, output) async {
     // manifest or any shader source changes (otherwise the cached bundle
     // is reused and shader edits silently don't take effect).
     output.dependencies.add(manifestFile);
-    for (final entry in decodedManifest.values) {
+    // Build both projections from the same source. Planar pipelines keep
+    // their original bindings and never evaluate globe math.
+    final variants = <String, dynamic>{};
+    for (final shader in decodedManifest.entries) {
+      final entry = shader.value;
       if (entry is Map<String, dynamic> && entry.containsKey('file')) {
         final relPath = entry['file'] as String;
         final resolved = shadersDir.resolve(relPath);
         output.dependencies.add(resolved);
-        entry['file'] = resolved.toFilePath();
+        final hasGlobe = entry.remove('globe') == true;
+        final defines = (entry.remove('defines') as List<dynamic>? ?? [])
+            .cast<String>();
+        Future<String> sourceFor(String key, List<String> macros) async {
+          if (macros.isEmpty) return resolved.toFilePath();
+          const version = '#version 460 core';
+          final source = await File.fromUri(resolved).readAsString();
+          final variant = File.fromUri(
+            input.outputDirectory.resolve('${key}_$relPath'),
+          );
+          final header = [
+            version,
+            for (final macro in macros) '#define $macro',
+          ].join('\n');
+          await variant.writeAsString(source.replaceFirst(version, header));
+
+          return variant.path;
+        }
+
+        entry['file'] = await sourceFor(shader.key, defines);
+        if (hasGlobe) {
+          final key = 'Globe${shader.key}';
+          variants[key] = {
+            ...entry,
+            'file': await sourceFor(key, [...defines, 'MLN_GLOBE']),
+          };
+        }
       }
     }
 
@@ -91,6 +121,7 @@ void main(List<String> args) async => await build(args, (input, output) async {
       }
     }
 
+    decodedManifest.addAll(variants);
     final resolvedManifest = json.encode(decodedManifest);
     final outFile = outDir.uri.resolve('$name.shaderbundle');
 

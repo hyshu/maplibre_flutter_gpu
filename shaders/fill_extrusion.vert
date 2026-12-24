@@ -2,6 +2,9 @@
 // Dart expands short2(pos), ushort2(decimals_ed), and short2(normal2d) to
 // numeric floats so every Impeller backend can bind them.
 #version 460 core
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
 
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in vec4 a_decimals_ed_normal;
@@ -55,8 +58,12 @@ void main() {
     float t = mod(a_decimals_ed.x, 2.0);
     vec2 decimals = unpack_float(floor(a_decimals_ed.x / 2.0)) / 128.0;
 
+#ifdef MLN_GLOBE
+    gl_Position = globe_extrusion(a_pos + decimals, t > 0.0 ? height : base, drawable.matrix);
+#else
     gl_Position =
         drawable.matrix * vec4(a_pos + decimals, t > 0.0 ? height : base, 1.0);
+#endif
 
     // Relative luminance of the surface color
     float colorvalue = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;

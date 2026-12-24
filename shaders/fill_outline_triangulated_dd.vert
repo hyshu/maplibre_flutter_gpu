@@ -2,6 +2,9 @@
 // outline-color and opacity. Dart expands the packed layout prefix before the
 // normalized source and composite paint ranges.
 #version 460 core
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
 
 #define scale 0.015873016
 
@@ -76,7 +79,11 @@ void main() {
     vec2 dist = outset * a_extrude * scale;
 
     vec4 projected_extrude = u_matrix * vec4(dist / u_ratio, 0.0, 0.0);
+#ifdef MLN_GLOBE
+    gl_Position = globe_tile(pos, u_matrix) + projected_extrude;
+#else
     gl_Position = u_matrix * vec4(pos, 0.0, 1.0) + projected_extrude;
+#endif
 
     float extrude_length_without_perspective = length(dist);
     float extrude_length_with_perspective =

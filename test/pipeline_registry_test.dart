@@ -83,6 +83,20 @@ void main() {
     });
 
     test('keeps each line variant on its own pipeline', () {
+      const gradientDash = DrawCommandFlags.colorRamp | DrawCommandFlags.globe;
+      expect(
+        _key(ShaderType.lineSDF, gradientDash),
+        _packedEnabled
+            ? RenderPipelineKey.lineGradientSdfPacked
+            : RenderPipelineKey.lineGradientSdf,
+      );
+      expect(
+        _key(
+          ShaderType.lineSDF,
+          gradientDash | DrawCommandFlags.lineColorDataDriven,
+        ),
+        RenderPipelineKey.lineGradientSdfDataDriven,
+      );
       expect(
         _key(ShaderType.lineSDF),
         _packedEnabled

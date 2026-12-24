@@ -229,7 +229,7 @@ float batch_drawable_device_pixel_ratio(uint member) {
     }
 }
 #define drawable_device_pixel_ratio batch_drawable_device_pixel_ratio(tile_slot)
-float batch_drawable_pad3(uint member) {
+float batch_drawable_globe_extrude_scale(uint member) {
     switch (member) {
         case 0u: return drawables_6.w;
         case 1u: return drawables_13.w;
@@ -242,7 +242,7 @@ float batch_drawable_pad3(uint member) {
         default: return drawables_6.w;
     }
 }
-#define drawable_pad3 batch_drawable_pad3(tile_slot)
+#define drawable_globe_extrude_scale batch_drawable_globe_extrude_scale(tile_slot)
 
 
 layout(binding = 1) uniform CircleEvaluatedPropsUBO {

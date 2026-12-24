@@ -9,7 +9,8 @@
   },
   "FillVertex": {
     "type": "vertex",
-    "file": "fill.vert"
+    "file": "fill.vert",
+    "globe": true
   },
   "FillFragment": {
     "type": "fragment",
@@ -17,7 +18,8 @@
   },
   "FillDDVertex": {
     "type": "vertex",
-    "file": "fill_dd.vert"
+    "file": "fill_dd.vert",
+    "globe": true
   },
   "FillDDFragment": {
     "type": "fragment",
@@ -25,7 +27,8 @@
   },
   "FillOutlineVertex": {
     "type": "vertex",
-    "file": "fill_outline.vert"
+    "file": "fill_outline.vert",
+    "globe": true
   },
   "FillOutlineFragment": {
     "type": "fragment",
@@ -33,39 +36,48 @@
   },
   "FillOutlineTriangulatedVertex": {
     "type": "vertex",
-    "file": "fill_outline_triangulated.vert"
+    "file": "fill_outline_triangulated.vert",
+    "globe": true
   },
   "FillOutlineTriangulatedPackedVertex": {
     "type": "vertex",
-    "file": "fill_outline_triangulated_packed.vert"
+    "file": "fill_outline_triangulated_packed.vert",
+    "globe": true
   },
   "FillOutlineTriangulatedFragment": {
     "type": "fragment",
-    "file": "fill_outline_triangulated.frag"
+    "file": "fill_outline_triangulated.frag",
+    "globe": true
   },
   "FillOutlineTriangulatedDDVertex": {
     "type": "vertex",
-    "file": "fill_outline_triangulated_dd.vert"
+    "file": "fill_outline_triangulated_dd.vert",
+    "globe": true
   },
   "FillOutlineTriangulatedDDFragment": {
     "type": "fragment",
-    "file": "fill_outline_triangulated_dd.frag"
+    "file": "fill_outline_triangulated_dd.frag",
+    "globe": true
   },
   "FillExtrusionVertex": {
     "type": "vertex",
-    "file": "fill_extrusion.vert"
+    "file": "fill_extrusion.vert",
+    "globe": true
   },
   "FillExtrusionHeightVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_height.vert"
+    "file": "fill_extrusion_height.vert",
+    "globe": true
   },
   "FillExtrusionDDVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_dd.vert"
+    "file": "fill_extrusion_dd.vert",
+    "globe": true
   },
   "FillExtrusionExpandedDDVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_dd_expanded.vert"
+    "file": "fill_extrusion_dd_expanded.vert",
+    "globe": true
   },
   "FillExtrusionFragment": {
     "type": "fragment",
@@ -77,23 +89,28 @@
   },
   "LineVertex": {
     "type": "vertex",
-    "file": "line.vert"
+    "file": "line.vert",
+    "globe": true
   },
   "LinePackedVertex": {
     "type": "vertex",
-    "file": "line_packed.vert"
+    "file": "line_packed.vert",
+    "globe": true
   },
   "LineFragment": {
     "type": "fragment",
-    "file": "line.frag"
+    "file": "line.frag",
+    "globe": true
   },
   "LineDDVertex": {
     "type": "vertex",
-    "file": "line_dd.vert"
+    "file": "line_dd.vert",
+    "globe": true
   },
   "LineDDFragment": {
     "type": "fragment",
-    "file": "line_dd.frag"
+    "file": "line_dd.frag",
+    "globe": true
   },
   "FillMergedVertex": {
     "type": "vertex",
@@ -105,7 +122,8 @@
   },
   "ClippingMaskVertex": {
     "type": "vertex",
-    "file": "clipping_mask.vert"
+    "file": "clipping_mask.vert",
+    "globe": true
   },
   "ClippingMaskFragment": {
     "type": "fragment",
@@ -113,7 +131,8 @@
   },
   "BackgroundPatternVertex": {
     "type": "vertex",
-    "file": "background_pattern.vert"
+    "file": "background_pattern.vert",
+    "globe": true
   },
   "BackgroundPatternFragment": {
     "type": "fragment",
@@ -121,67 +140,83 @@
   },
   "LineSDFVertex": {
     "type": "vertex",
-    "file": "line_sdf.vert"
+    "file": "line_sdf.vert",
+    "globe": true
   },
   "LineSDFPackedVertex": {
     "type": "vertex",
-    "file": "line_sdf_packed.vert"
+    "file": "line_sdf_packed.vert",
+    "globe": true
   },
   "LineSDFFragment": {
     "type": "fragment",
-    "file": "line_sdf.frag"
+    "file": "line_sdf.frag",
+    "globe": true
   },
   "LineSDFDDVertex": {
     "type": "vertex",
-    "file": "line_sdf_dd.vert"
+    "file": "line_sdf_dd.vert",
+    "globe": true
   },
   "LineSDFDDFragment": {
     "type": "fragment",
-    "file": "line_sdf_dd.frag"
+    "file": "line_sdf_dd.frag",
+    "globe": true
   },
   "LineGradientVertex": {
     "type": "vertex",
-    "file": "line_gradient.vert"
+    "file": "line_gradient.vert",
+    "globe": true
   },
   "LineGradientPackedVertex": {
     "type": "vertex",
-    "file": "line_gradient_packed.vert"
+    "file": "line_gradient_packed.vert",
+    "globe": true
   },
   "LineGradientFragment": {
     "type": "fragment",
-    "file": "line_gradient.frag"
+    "file": "line_gradient.frag",
+    "globe": true
   },
   "LineGradientDDVertex": {
     "type": "vertex",
-    "file": "line_gradient_dd.vert"
+    "file": "line_gradient_dd.vert",
+    "globe": true
   },
   "LineGradientDDFragment": {
     "type": "fragment",
-    "file": "line_gradient_dd.frag"
+    "file": "line_gradient_dd.frag",
+    "globe": true
   },
   "LinePatternVertex": {
     "type": "vertex",
-    "file": "line_pattern.vert"
+    "file": "line_pattern.vert",
+    "globe": true
   },
   "LinePatternPackedVertex": {
     "type": "vertex",
-    "file": "line_pattern_packed.vert"
+    "file": "line_pattern_packed.vert",
+    "globe": true
   },
   "LinePatternFragment": {
     "type": "fragment",
-    "file": "line_pattern.frag"
+    "file": "line_pattern.frag",
+    "globe": true
   },
   "LinePatternDDVertex": {
     "type": "vertex",
-    "file": "line_pattern_dd.vert"
+    "file": "line_pattern_dd.vert",
+    "globe": true
   },
   "LinePatternDDFragment": {
     "type": "fragment",
-    "file": "line_pattern_dd.frag"
+    "file": "line_pattern_dd.frag",
+    "globe": true
   },
   "CircleVertex": {
     "type": "vertex",
-    "file": "circle.vert"
+    "file": "circle.vert",
+    "globe": true
   },
   "CircleFragment": {
     "type": "fragment",
@@ -189,7 +224,8 @@
   },
   "CircleDDVertex": {
     "type": "vertex",
-    "file": "circle_dd.vert"
+    "file": "circle_dd.vert",
+    "globe": true
   },
   "CircleDDFragment": {
     "type": "fragment",
@@ -197,11 +233,13 @@
   },
   "HeatmapVertex": {
     "type": "vertex",
-    "file": "heatmap.vert"
+    "file": "heatmap.vert",
+    "globe": true
   },
   "HeatmapDDVertex": {
     "type": "vertex",
-    "file": "heatmap_dd.vert"
+    "file": "heatmap_dd.vert",
+    "globe": true
   },
   "HeatmapFragment": {
     "type": "fragment",
@@ -225,7 +263,8 @@
   },
   "HillshadeVertex": {
     "type": "vertex",
-    "file": "hillshade.vert"
+    "file": "hillshade.vert",
+    "globe": true
   },
   "HillshadeFragment": {
     "type": "fragment",
@@ -233,7 +272,8 @@
   },
   "RasterVertex": {
     "type": "vertex",
-    "file": "raster.vert"
+    "file": "raster.vert",
+    "globe": true
   },
   "RasterFragment": {
     "type": "fragment",
@@ -241,19 +281,23 @@
   },
   "FillExtrusionMaterialVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_material.vert"
+    "file": "fill_extrusion_material.vert",
+    "globe": true
   },
   "FillExtrusionMaterialDDVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_material_dd.vert"
+    "file": "fill_extrusion_material_dd.vert",
+    "globe": true
   },
   "FillExtrusionMaterialCustomVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_material_custom.vert"
+    "file": "fill_extrusion_material_custom.vert",
+    "globe": true
   },
   "FillExtrusionMaterialDDCustomVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_material_dd_custom.vert"
+    "file": "fill_extrusion_material_dd_custom.vert",
+    "globe": true
   },
   "FillBatchedVertex": {
     "type": "vertex",
@@ -385,19 +429,23 @@
   },
   "FillExtrusionMeshVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_mesh.vert"
+    "file": "fill_extrusion_mesh.vert",
+    "globe": true
   },
   "FillExtrusionMeshDDVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_mesh_dd.vert"
+    "file": "fill_extrusion_mesh_dd.vert",
+    "globe": true
   },
   "FillExtrusionMeshCustomVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_mesh_custom.vert"
+    "file": "fill_extrusion_mesh_custom.vert",
+    "globe": true
   },
   "FillExtrusionMeshDDCustomVertex": {
     "type": "vertex",
-    "file": "fill_extrusion_mesh_dd_custom.vert"
+    "file": "fill_extrusion_mesh_dd_custom.vert",
+    "globe": true
   },
   "RasterArrayVertex": {
     "type": "vertex",
@@ -406,5 +454,74 @@
   "RasterArrayFragment": {
     "type": "fragment",
     "file": "raster_array.frag"
+  },
+  "GlobeDepthVertex": {
+    "type": "vertex",
+    "file": "globe_depth.vert"
+  },
+  "SkyVertex": {
+    "type": "vertex",
+    "file": "sky.vert"
+  },
+  "SkyFragment": {
+    "type": "fragment",
+    "file": "sky.frag"
+  },
+  "AtmosphereVertex": {
+    "type": "vertex",
+    "file": "atmosphere.vert"
+  },
+  "AtmosphereFragment": {
+    "type": "fragment",
+    "file": "atmosphere.frag"
+  },
+  "LineGradientSDFVertex": {
+    "type": "vertex",
+    "file": "line_sdf.vert",
+    "globe": true,
+    "defines": [
+      "MLN_LINE_GRADIENT"
+    ]
+  },
+  "LineGradientSDFPackedVertex": {
+    "type": "vertex",
+    "file": "line_sdf_packed.vert",
+    "globe": true,
+    "defines": [
+      "MLN_LINE_GRADIENT"
+    ]
+  },
+  "LineGradientSDFFragment": {
+    "type": "fragment",
+    "file": "line_sdf.frag",
+    "globe": true,
+    "defines": [
+      "MLN_LINE_GRADIENT"
+    ]
+  },
+  "LineGradientSDFDDVertex": {
+    "type": "vertex",
+    "file": "line_sdf_dd.vert",
+    "globe": true,
+    "defines": [
+      "MLN_LINE_GRADIENT"
+    ]
+  },
+  "LineGradientSDFDDFragment": {
+    "type": "fragment",
+    "file": "line_sdf_dd.frag",
+    "globe": true,
+    "defines": [
+      "MLN_LINE_GRADIENT"
+    ]
+  },
+  "ColorReliefVertex": {
+    "type": "vertex",
+    "file": "color_relief.vert",
+    "globe": true
+  },
+  "ColorReliefFragment": {
+    "type": "fragment",
+    "file": "color_relief.frag"
   }
 }

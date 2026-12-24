@@ -13,6 +13,10 @@
 // evaluated base and height, and adds a_height_offset in meters. Its normal
 // is a normalized XYZ surface normal with the lighting sign in a_normal.w.
 
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
+
 layout(location = 0) in vec4 a_position;
 layout(location = 1) in vec4 a_normal;
 #ifdef MATERIAL_DATA_DRIVEN
@@ -129,7 +133,11 @@ void main() {
     float t = a_position.z;
     vec3 position = vec3(a_position.xy, t > 0.5 ? height : base);
 #endif
+#ifdef MLN_GLOBE
+    gl_Position = globe_extrusion(position.xy, position.z, drawable.matrix);
+#else
     gl_Position = drawable.matrix * vec4(position, 1.0);
+#endif
 
     // MapLibre's fill-extrusion lighting.
     float colorvalue = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;

@@ -36,6 +36,7 @@ int nativeVertexStride({
     ShaderType.lineGradient ||
     ShaderType.linePattern => lineVertexStride(flags),
     // Raster and hillshade quads carry position and texture coordinate pairs.
+    ShaderType.colorRelief ||
     ShaderType.raster ||
     ShaderType.hillshadePrepare ||
     ShaderType.hillshade => 8,
@@ -54,6 +55,7 @@ bool shaderRequiresUploadedTexture(int shader) =>
     shader == ShaderType.lineSDF ||
     shader == ShaderType.linePattern ||
     shader == ShaderType.lineGradient ||
+    shader == ShaderType.colorRelief ||
     shader == ShaderType.raster ||
     shader == ShaderType.heatmapTexture ||
     shader == ShaderType.hillshadePrepare ||
@@ -65,6 +67,7 @@ bool shaderRequiresUploadedTexture(int shader) =>
 /// that exports no texture can still render untextured. A raster or pattern
 /// quad without an image has nothing to draw, so it is dropped.
 bool shaderRequiresTextureData(int shader) =>
+    shader == ShaderType.colorRelief ||
     shader == ShaderType.raster ||
     shader == ShaderType.backgroundPattern ||
     shader == ShaderType.heatmapTexture ||

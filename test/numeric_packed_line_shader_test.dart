@@ -49,6 +49,7 @@ void main() {
       expect(manifest['${name}PackedVertex'], {
         'type': 'vertex',
         'file': '${stem}_packed.vert',
+        'globe': true,
       });
     });
   }

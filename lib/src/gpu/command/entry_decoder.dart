@@ -19,6 +19,7 @@ final class _GpuCommandEntryDecoder {
     for (final entry in entries) {
       final offset = entry.commandOffset;
       if (!payload.read(commandData, offset)) return false;
+      if (entry.globe != (payload.projectionOffset >= 0)) return false;
       entry.stencilReference = payload.stencilReference;
       _readPassState(entry, payload);
       if (entry.stencilMode == StencilModeType.clear ||
@@ -105,6 +106,7 @@ final class _GpuCommandEntryDecoder {
                 entry.shader,
               );
 
+      if (!_resolveColorRamp(entry, payload)) return false;
       GpuTextureEntry? commandTexture;
       final textureChannels = payload.textureChannels;
       if (textureChannels > 0) {
@@ -116,6 +118,7 @@ final class _GpuCommandEntryDecoder {
           payload.textureHeight,
           textureChannels,
           rasterQuad:
+              !entry.globe &&
               entry.shader == ShaderType.raster &&
               entry.vertexBuffer!.isRasterTileQuad &&
               entry.indexBuffer!.isRasterTileQuad,
@@ -202,6 +205,8 @@ final class _GpuCommandEntryDecoder {
       offset + DrawCommandAbi.flags,
       Endian.little,
     );
+    final globe = (flags & DrawCommandFlags.globe) != 0;
+    if (globe != (payload.projectionOffset >= 0)) return null;
     final isMerged = drawCommandIsCrossTileMerged(flags);
     final drawMode = commandData.getUint32(
       offset + DrawCommandAbi.drawMode,
@@ -305,6 +310,7 @@ final class _GpuCommandEntryDecoder {
         payload.textureHeight,
         textureChannels,
         rasterQuad:
+            !globe &&
             shader == ShaderType.raster &&
             vertexBuffer.isRasterTileQuad &&
             indexBuffer.isRasterTileQuad,
@@ -338,12 +344,39 @@ final class _GpuCommandEntryDecoder {
       stencilMode,
       subLayerIndex,
     );
+    if (!_resolveColorRamp(entry, payload)) return null;
     entry.rasterArraySlice = commandTexture?.arraySlice;
     entry.batchMemberCount = batchMembers;
     _readPassState(entry, payload);
     _readHillshadePreparation(entry, commandData, payload);
 
     return entry;
+  }
+
+  bool _resolveColorRamp(DrawEntry entry, CommandPayloadReader payload) {
+    final relief = entry.shader == ShaderType.colorRelief;
+    if ((entry.flags & DrawCommandFlags.colorRamp) == 0) {
+      return !relief && payload.rampAddress == 0;
+    }
+    if ((!relief && entry.shader != ShaderType.lineSDF) ||
+        payload.rampChannels != 4 ||
+        payload.rampHeight != (relief ? 2 : 1) ||
+        payload.textureChannels == 0) {
+      return false;
+    }
+    entry.colorRampTexture = _resources
+        .textureForCommand(
+          payload.rampId,
+          payload.rampVersion,
+          payload.rampAddress,
+          payload.rampWidth,
+          payload.rampHeight,
+          payload.rampChannels,
+          rasterQuad: false,
+        )
+        ?.texture;
+
+    return entry.colorRampTexture != null;
   }
 
   void _readHillshadePreparation(

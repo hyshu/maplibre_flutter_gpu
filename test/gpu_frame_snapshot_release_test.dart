@@ -266,7 +266,7 @@ class _Renderer extends Fake implements GpuFrameRenderer {
 
   @override
   final fillExtrusions = FillExtrusionCustomizer.withResources(
-    createPipeline: (_, _, _) => throw StateError('No material expected'),
+    createPipeline: (_, _, _, _) => throw StateError('No material expected'),
     uploadBuffer: (_) => throw StateError('No geometry expected'),
   );
 

@@ -33,7 +33,13 @@ in float v_gamma_scale;
 in float v_dpr;
 in float v_floorwidth;
 
+#ifdef MLN_GLOBE
+in float v_globe_tile_x;
+#endif
 void main() {
+#ifdef MLN_GLOBE
+    if (v_globe_tile_x < 0.0 || v_globe_tile_x >= 8192.0) discard;
+#endif
     vec2 pattern_tl_a = u_pattern_from.xy;
     vec2 pattern_br_a = u_pattern_from.zw;
     vec2 pattern_tl_b = u_pattern_to.xy;

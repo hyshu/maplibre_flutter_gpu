@@ -1,5 +1,7 @@
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
+import '../frame/draw_flags.dart';
+import '../native/abi_generated.dart';
 import '../frame/hillshade_preparation_cache.dart';
 import '../frame/offscreen_pass_plan.dart';
 import '../frame/pipeline_key.dart';
@@ -100,8 +102,15 @@ class DrawEntry(
   /// Offscreen texture resolved before recording the main map passes.
   gpu.Texture? sampledRenderTarget;
 
+  /// A clamped gradient or elevation ramp paired with the primary texture.
+  gpu.Texture? colorRampTexture;
+
   /// Copied versioned inputs for supported hillshade preparation, when enabled.
   HillshadePreparationResources? hillshadePreparationResources;
+
+  /// Globe entries bind an extra vertex block after the ordinary uniforms.
+  bool get globe => (flags & DrawCommandFlags.globe) != 0;
+  var projectionUniformOffset = 0;
   var drawableUniformOffset = 0;
   var drawableUniformLength = 0;
   var propsUniformOffset = 0;
@@ -150,6 +159,7 @@ class DrawEntry(
     vertexBuffer = nextVertexBuffer;
     indexBuffer = nextIndexBuffer;
     texture = nextTexture;
+    colorRampTexture = null;
     textureFilter = nextTexFilter;
     stencilReference = nextStencilReference;
     stencilMode = nextStencilMode;
@@ -167,6 +177,7 @@ class DrawEntry(
     rasterArraySlice = null;
     sampledRenderTarget = null;
     hillshadePreparationResources = null;
+    projectionUniformOffset = 0;
     drawableUniformOffset = 0;
     drawableUniformLength = 0;
     propsUniformOffset = 0;
@@ -187,6 +198,7 @@ class DrawEntry(
     vertexBuffer = null;
     indexBuffer = null;
     texture = null;
+    colorRampTexture = null;
     pipelineKey = null;
     depthPipelineKey = null;
     clearFillExtrusionCustomization();
@@ -225,6 +237,12 @@ class UniformBindingViews(
   final gpu.DeviceBuffer buffer,
   final int mapGlobalOffset,
 ) {
+  final projectionOffset = entry.projectionUniformOffset;
+  late final projection = gpu.BufferView(
+    buffer,
+    offsetInBytes: projectionOffset,
+    lengthInBytes: CommandProjectionAbi.size,
+  );
   final drawableOffset = entry.drawableUniformOffset;
   final drawableLength = entry.drawableUniformLength;
   final propsOffset = entry.propsUniformOffset;
@@ -267,6 +285,7 @@ class UniformBindingViews(
   ) =>
       identical(buffer, nextBuffer) &&
       mapGlobalOffset == nextMapGlobalOffset &&
+      projectionOffset == entry.projectionUniformOffset &&
       drawableOffset == entry.drawableUniformOffset &&
       drawableLength == entry.drawableUniformLength &&
       propsOffset == entry.propsUniformOffset &&

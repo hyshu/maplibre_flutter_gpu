@@ -1,5 +1,8 @@
 // MapLibre LinePattern vertex shader. Dart expands packed vertex fields.
 #version 460 core
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
 
 #define scale 0.015873016
 #define LINE_DISTANCE_SCALE 2.0
@@ -53,6 +56,9 @@ out float v_gamma_scale;
 out float v_dpr;
 out float v_floorwidth;
 
+#ifdef MLN_GLOBE
+out float v_globe_tile_x;
+#endif
 void main() {
     float dpr = max(u_scale.x, 0.000001);
     float ANTIALIASING = 1.0 / dpr / 2.0;
@@ -79,8 +85,17 @@ void main() {
     float t = 1.0 - abs(u);
     vec2 offset2 = offset * a_extrude * scale * normal.y * mat2(t, -u, u, t);
 
+#ifdef MLN_GLOBE
+    float thickness = globe_line_thickness(pos.y);
+    vec2 end_pos = pos + (offset2 + dist) / u_ratio * thickness;
+    vec2 base_pos = pos + offset2 / u_ratio * thickness;
+    gl_Position = globe_clip(end_pos, globe_sphere(end_pos, 0.0));
+    vec4 projected_extrude = gl_Position - globe_clip(base_pos, globe_sphere(base_pos, 0.0));
+    v_globe_tile_x = globe.tile_mercator_coords.z * 8192.0 >= 1.0 ? end_pos.x : 0.0;
+#else
     vec4 projected_extrude = u_matrix * vec4(dist / u_ratio, 0.0, 0.0);
     gl_Position = u_matrix * vec4(pos + offset2 / u_ratio, 0.0, 1.0) + projected_extrude;
+#endif
 
     float extrude_length_without_perspective = length(dist);
     float extrude_length_with_perspective =

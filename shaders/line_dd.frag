@@ -21,7 +21,13 @@ layout(location = 2) in vec2 v_gamma_dpr;
 layout(location = 4) in vec4 v_color;
 layout(location = 5) in vec2 v_blur_opacity;
 
+#ifdef MLN_GLOBE
+layout(location = 10) in float v_globe_tile_x;
+#endif
 void main() {
+#ifdef MLN_GLOBE
+    if (v_globe_tile_x < 0.0 || v_globe_tile_x >= 8192.0) discard;
+#endif
     vec4 color = (u_data_driven_mask & 1u) != 0u ? v_color : u_color;
     float blur = (u_data_driven_mask & 2u) != 0u ? v_blur_opacity.x : u_blur;
     float opacity = (u_data_driven_mask & 4u) != 0u ? v_blur_opacity.y : u_opacity;

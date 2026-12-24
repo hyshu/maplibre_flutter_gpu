@@ -1,4 +1,7 @@
 #version 460 core
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
 
 // Source values repeat both stops. Composite values retain their zoom stops.
 layout(location = 0) in vec2 a_pos;
@@ -10,7 +13,7 @@ layout(binding = 0) uniform HeatmapDrawableUBO {
     float extrude_scale;
     float weight_t;
     float radius_t;
-    float pad1;
+    float globe_extrude_scale;
 } drawable;
 
 layout(binding = 1) uniform HeatmapEvaluatedPropsUBO {
@@ -44,5 +47,9 @@ void main() {
 
     vec2 center = floor(a_pos * 0.5);
     vec2 extrude = v_extrude * radius * drawable.extrude_scale;
+#ifdef MLN_GLOBE
+    gl_Position = globe_corner(center, center + extrude, v_extrude * radius * drawable.globe_extrude_scale);
+#else
     gl_Position = drawable.matrix * vec4(center + extrude, 0.0, 1.0);
+#endif
 }

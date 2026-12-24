@@ -62,6 +62,12 @@ abstract final class DrawCommandFlags {
   /// fragments clip against the tile mask instead of the stencil attachment.
   static const tileBatched = 1 << 29;
 
+  /// The command carries globe projection uniforms and requires a curved mesh.
+  static const globe = 1 << 30;
+
+  /// A second texture maps line progress or terrain elevation to a color.
+  static const colorRamp = 1 << 31;
+
   /// Bit position of the lowest bit in each data-driven group. The helpers
   /// shift by these so a mask and its shift stay defined in one place.
   static const fillDataDrivenShift = 2;
@@ -271,6 +277,9 @@ int gpuVertexStride(int shader, int flags) {
     ShaderType.fillOutline ||
     ShaderType.background ||
     ShaderType.clippingMask ||
+    ShaderType.globeDepth ||
+    ShaderType.sky ||
+    ShaderType.atmosphere ||
     ShaderType.heatmapTexture ||
     ShaderType.backgroundPattern => 8,
     ShaderType.circle => circleVertexStride(flags) + 4,
@@ -287,6 +296,7 @@ int gpuVertexStride(int shader, int flags) {
     ShaderType.linePattern => lineUsesDataDrivenPipeline(flags) ? 120 : 24,
     ShaderType.fillOutlineTriangulated =>
       fillOutlineUsesDataDrivenPipeline(flags) ? 48 : 24,
+    ShaderType.colorRelief ||
     ShaderType.raster ||
     ShaderType.hillshadePrepare ||
     ShaderType.hillshade => 16,

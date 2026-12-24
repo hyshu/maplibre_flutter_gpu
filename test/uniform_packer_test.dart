@@ -104,6 +104,21 @@ class _Command {
 }
 
 void main() {
+  for (final (shader, length) in [
+    (ShaderType.globeDepth, 176),
+    (ShaderType.sky, 160),
+    (ShaderType.atmosphere, 96),
+  ]) {
+    test('shader $shader keeps its native projection and depth range', () {
+      final block = List.generate(length, (i) => i);
+      final command = _Command(shader: shader, drawableUbo: block);
+      final packed = _pack(command, drawableOffset: 16);
+
+      expect(packed.props, 16 + length);
+      expect(packed.bytes.sublist(16, packed.props), block);
+    });
+  }
+
   test(
     'line pattern preserves floor-width interpolation before paint props',
     () {
@@ -399,6 +414,31 @@ void main() {
   });
 
   group('circle', () {
+    test('retains the globe scale while patching the camera distance', () {
+      final drawable = ByteData(128)
+        ..setFloat32(RendererUboAbi.circleCameraDistanceOffset, 0.25, .little);
+      final packed = _pack(
+        .new(
+          shader: ShaderType.circle,
+          flags: DrawCommandFlags.globe,
+          drawableUbo: drawable.buffer.asUint8List(),
+          cameraDistance: 512,
+        ),
+      );
+
+      expect(
+        packed.data.getFloat32(RendererUboAbi.circleGlobeScaleOffset, .little),
+        0.25,
+      );
+      expect(
+        packed.data.getFloat32(
+          RendererUboAbi.circleCameraDistanceOffset,
+          .little,
+        ),
+        512,
+      );
+    });
+
     test('patches camera distance and device pixel ratio into padding', () {
       final packed = _pack(
         .new(shader: ShaderType.circle, cameraDistance: 12.5),

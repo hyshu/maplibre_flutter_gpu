@@ -2,6 +2,9 @@
 // layout. Commands use it only when native sets flag bit 24. Native builds
 // from this repository leave the 44-byte Command Export layout packed.
 #version 460 core
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
 
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in vec4 a_decimals_ed_normal;
@@ -73,8 +76,12 @@ void main() {
     vec2 decimals =
         unpack_float(floor(a_decimals_ed_normal.x / 2.0)) / 128.0;
 
+#ifdef MLN_GLOBE
+    gl_Position = globe_extrusion(a_pos + decimals, t > 0.0 ? height : base, drawable.matrix);
+#else
     gl_Position =
         drawable.matrix * vec4(a_pos + decimals, t > 0.0 ? height : base, 1.0);
+#endif
 
     float colorvalue = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
     v_color = vec4(0.0, 0.0, 0.0, 1.0);

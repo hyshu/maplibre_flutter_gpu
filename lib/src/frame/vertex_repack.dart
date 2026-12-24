@@ -120,6 +120,9 @@ Uint8List repackVertexDataForGpu(
       shader == ShaderType.fillOutline ||
       shader == ShaderType.background ||
       shader == ShaderType.clippingMask ||
+      shader == ShaderType.globeDepth ||
+      shader == ShaderType.sky ||
+      shader == ShaderType.atmosphere ||
       shader == ShaderType.backgroundPattern ||
       shader == ShaderType.heatmap ||
       shader == ShaderType.heatmapTexture ||
@@ -143,7 +146,8 @@ Uint8List repackVertexDataForGpu(
     );
   }
 
-  if (shader == ShaderType.raster ||
+  if (shader == ShaderType.colorRelief ||
+      shader == ShaderType.raster ||
       shader == ShaderType.hillshadePrepare ||
       shader == ShaderType.hillshade) {
     return _repackRasterVertices(

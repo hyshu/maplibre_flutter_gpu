@@ -3,6 +3,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import '../frame/gpu_state.dart';
 import '../frame/pipeline_key.dart';
 import '../frame/ubo_abi.dart';
+import '../native/draw_command.dart';
 import 'draw_entry.dart';
 import 'pipeline_registry.dart';
 
@@ -32,11 +33,13 @@ class FrameBinder({
 
   /// Returns the color-pass pipeline selected for [entry].
   ResolvedPipeline pipelineFor(DrawEntry entry) =>
-      entry.customPipeline ?? _pipelines[entry.pipelineKey!];
+      entry.customPipeline ??
+      _pipelines.forProjection(entry.pipelineKey!, entry.globe);
 
   /// Returns the depth-prepass pipeline selected for [entry].
   ResolvedPipeline depthPipelineFor(DrawEntry entry) =>
-      entry.customDepthPipeline ?? _pipelines[entry.depthPipelineKey!];
+      entry.customDepthPipeline ??
+      _pipelines.forProjection(entry.depthPipelineKey!, entry.globe);
 
   /// Binds resources that are identical for every draw in a pipeline run.
   void bindRunConstants(
@@ -75,6 +78,8 @@ class FrameBinder({
       _mapGlobalOffset,
       cache: _cacheUniformViews,
     );
+    final projection = pipeline.vertexProjection;
+    if (projection != null) pass.bindUniform(projection, views.projection);
     final drawable = views.drawable;
     pass.bindUniform(pipeline.vertexDrawable, drawable);
     final fragmentDrawable = pipeline.fragmentDrawable;
@@ -109,11 +114,12 @@ class FrameBinder({
       );
     }
     final colorRamp = pipeline.fragmentColorRamp;
-    if (colorRamp != null && texture != null) {
+    final ramp = entry.colorRampTexture ?? texture;
+    if (colorRamp != null && ramp != null) {
       pass.bindTexture(
         colorRamp,
-        texture,
-        sampler: samplerOptionsFor(entry.shader, entry.textureFilter),
+        ramp,
+        sampler: lineSamplerOptions(ShaderType.lineGradient),
       );
     }
 

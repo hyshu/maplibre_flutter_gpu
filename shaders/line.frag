@@ -20,7 +20,13 @@ in vec2 v_width2;
 in float v_gamma_scale;
 in float v_dpr;
 
+#ifdef MLN_GLOBE
+in float v_globe_tile_x;
+#endif
 void main() {
+#ifdef MLN_GLOBE
+    if (v_globe_tile_x < 0.0 || v_globe_tile_x >= 8192.0) discard;
+#endif
     // Distance of this pixel from the line center, in pixels
     float dist = length(v_normal) * v_width2.s;
 

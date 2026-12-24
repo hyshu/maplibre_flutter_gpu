@@ -44,6 +44,22 @@ void packCommandUniforms({
   required int textureWidth,
   required int textureHeight,
 }) {
+  // These blocks contain a sphere projection or an inverse projection.
+  // Neither starts with an OpenGL tile matrix.
+  if (shader == ShaderType.globeDepth ||
+      shader == ShaderType.sky ||
+      shader == ShaderType.atmosphere) {
+    _copyExportedUbo(
+      payload: payload,
+      sourceOffset: payload.drawableOffset,
+      exportedSize: payload.drawableSize,
+      destination: destination,
+      destinationOffset: drawableOffset,
+      destinationLength: drawableLength,
+    );
+
+    return;
+  }
   _copyExportedUbo(
     payload: payload,
     sourceOffset: payload.drawableOffset,

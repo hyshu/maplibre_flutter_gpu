@@ -2,6 +2,7 @@
 //
 // The packer copies matching native uniform blocks and repacks fill properties
 // into the layout expected by the Flutter shaders.
+import '../native/abi_generated.dart';
 import '../native/draw_command.dart';
 
 /// Byte sizes of the uniform blocks exported for one shader.
@@ -49,6 +50,10 @@ abstract final class RendererUboAbi {
   /// The last padding float in RasterEvaluatedPropsUBO stores the array layer.
   static const rasterArraySliceOffset = 60;
   static const clippingMaskDrawableBytes = 64;
+  static const skyBytes = 160;
+  static const atmosphereBytes = 96;
+  static const colorReliefPropsBytes = 16;
+  static const colorReliefTilePropsBytes = 32;
 
   /// The clip reference a clipping mask writes into the tile mask texture.
   static const tileMaskIdBytes = 16;
@@ -77,6 +82,7 @@ abstract final class RendererUboAbi {
   static const backgroundPatternAtlasHeightOffset = 88;
   static const circleCameraDistanceOffset = 100;
   static const circleDevicePixelRatioOffset = 104;
+  static const circleGlobeScaleOffset = 108;
   static const circleDataDrivenMaskOffset = 60;
   static const heatmapDataDrivenMaskOffset = 12;
   static const fillExtrusionDataDrivenMaskOffset = 108;
@@ -162,6 +168,26 @@ RendererUboLayout rendererUboLayoutForShader(int shader) => switch (shader) {
     drawableBytes: RendererUboAbi.hillshadeDrawableBytes,
     propsBytes: RendererUboAbi.hillshadePropsBytes,
     tilePropsBytes: RendererUboAbi.hillshadeTilePropsBytes,
+  ),
+  ShaderType.colorRelief => (
+    drawableBytes: RendererUboAbi.drawableMatrixBytes,
+    propsBytes: RendererUboAbi.colorReliefPropsBytes,
+    tilePropsBytes: RendererUboAbi.colorReliefTilePropsBytes,
+  ),
+  ShaderType.globeDepth => (
+    drawableBytes: CommandProjectionAbi.size,
+    propsBytes: RendererUboAbi.noUniformBytes,
+    tilePropsBytes: RendererUboAbi.noUniformBytes,
+  ),
+  ShaderType.sky => (
+    drawableBytes: RendererUboAbi.skyBytes,
+    propsBytes: RendererUboAbi.noUniformBytes,
+    tilePropsBytes: RendererUboAbi.noUniformBytes,
+  ),
+  ShaderType.atmosphere => (
+    drawableBytes: RendererUboAbi.atmosphereBytes,
+    propsBytes: RendererUboAbi.noUniformBytes,
+    tilePropsBytes: RendererUboAbi.noUniformBytes,
   ),
   ShaderType.clippingMask => (
     drawableBytes: RendererUboAbi.clippingMaskDrawableBytes,
