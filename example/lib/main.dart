@@ -41,6 +41,8 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
   var _positions = const <_LandmarkPosition>[];
   var _zoom = 1.35;
   var _styleReady = false;
+  var _projection = MapProjection.mercator;
+  var _switchingProjection = false;
 
   void _onMapCreated(MapLibreMapController controller) {
     _controller = controller;
@@ -51,6 +53,23 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
   void _onStyleLoaded() {
     if (!mounted) return;
     setState(() => _styleReady = true);
+  }
+
+  Future<void> _toggleProjection() async {
+    final controller = _controller;
+    if (controller == null || _switchingProjection) return;
+    final next = _projection == MapProjection.mercator
+        ? MapProjection.globe
+        : MapProjection.mercator;
+    setState(() => _switchingProjection = true);
+    try {
+      await controller.setProjection(next);
+      if (mounted && identical(controller, _controller)) {
+        setState(() => _projection = next);
+      }
+    } finally {
+      if (mounted) setState(() => _switchingProjection = false);
+    }
   }
 
   void _projectLandmarks() {
@@ -160,9 +179,20 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
       ),
       actions: [
         IconButton(
+          tooltip: _projection == MapProjection.mercator
+              ? 'Switch to globe'
+              : 'Switch to Mercator',
+          onPressed: _styleReady && !_switchingProjection
+              ? () => unawaited(_toggleProjection())
+              : null,
+          icon: Icon(
+            _projection == MapProjection.mercator ? Icons.public : Icons.map,
+          ),
+        ),
+        IconButton(
           tooltip: _styleReady ? 'Open world landmark list' : 'Loading map',
           onPressed: _styleReady ? () => unawaited(_showLandmarkList()) : null,
-          icon: const Icon(Icons.public),
+          icon: const Icon(Icons.list),
         ),
         const SizedBox(width: 4),
       ],

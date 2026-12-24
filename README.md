@@ -107,6 +107,38 @@ final map = MapLibreMap(
 
 ## Usage
 
+### Globe projection
+
+The experimental globe follows [MapLibre Native's globe work](https://github.com/maplibre/maplibre-native/pull/4533).
+It has been tested on macOS. Add `"projection": {"type": "globe"}` at the top
+level of your style JSON, or switch an existing style after it loads.
+
+```dart
+late MapLibreMapController controller;
+
+final map = MapLibreMap(
+  styleString: MapLibreStyles.openfreemapLiberty,
+  initialCameraPosition: const CameraPosition(
+    target: LatLng(35, 140),
+    zoom: 1,
+  ),
+  onMapCreated: (value) => controller = value,
+  onStyleLoadedCallback: () async {
+    await controller.setProjection(MapProjection.globe);
+  },
+);
+```
+
+`MapProjection.globe` blends into Mercator between zoom levels 11 and 12.
+Use `MapProjection.verticalPerspective` to keep the spherical projection at
+every zoom or `MapProjection.mercator` to switch back to the flat map.
+Loading a new style restores its own projection.
+
+For markers, use `controller.toScreenOffsets(position)`. A point behind the
+horizon has no visible offset. For custom GPU drawing, check
+`context.mapTransform` before using it. A single Mercator matrix cannot
+describe the globe, so the transform is null while the globe is visible.
+
 ### Interactive Flutter markers
 
 Store the controller in your widget's state. Use `overlayBuilder` to update
@@ -209,7 +241,7 @@ camera throw `StateError`.
 
 ## Examples
 
-- [Interactive markers and camera movement](example/)
+- [Globe projection, interactive markers and camera movement](example/)
 - [Style controls and location tracking](examples/map_style_controls/)
 - [Point clustering](examples/map_clusters/)
 - [Heatmap and hillshade layers](examples/map_layers/)
@@ -305,7 +337,7 @@ for all widget options, controller methods, and rendering hooks.
 | `gpuOverlayDepthMode` | `MapLibreGpuDepthMode` | `isolated` | Selects isolated or shared depth for the final GPU overlay. |
 | `fillExtrusionRendererBuilder` | `FillExtrusionRendererBuilder?` | `null` | Customizes 3D building layers. See [Customizing 3D buildings](#customizing-3d-buildings). |
 
-GPU callbacks receive a `MapLibreGpuMapTransform.viewProjectionMatrix` with
+On a flat map, GPU callbacks receive a `MapLibreGpuMapTransform.viewProjectionMatrix` with
 normalized depth from 0 at the near plane to 1 at the far plane, matching the
 map's shared depth buffer. Use this matrix directly in Flutter GPU vertex
 shaders without another OpenGL depth conversion. Its X/Y inputs are
@@ -321,6 +353,7 @@ instance received by `onMapCreated` for later use.
 | Method | Description |
 | --- | --- |
 | `setStyle(styleString)` | Starts loading a style URL, JSON document, file, or Flutter asset. |
+| `setProjection(projection)` | Changes the loaded style's projection without reloading its sources. |
 | `getStyle()` | Returns the active style JSON when available. |
 | `getLayerIds()` | Returns the IDs of the loaded style layers. |
 | `getSourceIds()` | Returns the IDs of the loaded style sources. |
@@ -368,6 +401,9 @@ instance received by `onMapCreated` for later use.
 | `toScreenLocation(latLng)` | Converts a geographic coordinate to logical screen pixels. |
 | `toScreenLocationBatch(latLngs)` | Converts multiple geographic coordinates in one call. |
 | `toScreenOffset(latLng)` | Synchronous `Offset` version of `toScreenLocation`. |
+| `toScreenOffsets(latLng, padding: ...)` | Returns visible viewport positions, including wrapped copies on a flat map. |
+| `isGlobeRendering` | Whether the map is rendering the globe or blending into Mercator. |
+| `isCoordinateOccluded(latLng)` | Whether a point is behind the globe's horizon, independent of viewport bounds. |
 | `toLatLng(screenLocation)` | Converts logical screen pixels to a geographic coordinate. |
 | `toLatLngOffset(screenLocation)` | Synchronous `Offset` version of `toLatLng`. |
 | `getVisibleRegion()` | Returns the current visible geographic bounds. |
