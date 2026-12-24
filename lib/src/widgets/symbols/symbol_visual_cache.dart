@@ -190,6 +190,7 @@ bool _sameDefaultTextShaping(LabelData left, LabelData right) =>
         left.lineHeight == right.lineHeight &&
         left.maxWidth == right.maxWidth &&
         left.textFont == right.textFont &&
+        left.textBaseline == right.textBaseline &&
         _sameStrings(left.textFonts, right.textFonts) &&
         _sameTextSections(left.textSections, right.textSections) &&
         _sameTextSections(left.visualTextSections, right.visualTextSections) &&

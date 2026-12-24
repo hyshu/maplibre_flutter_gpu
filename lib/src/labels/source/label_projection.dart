@@ -15,10 +15,14 @@ extension _LabelProjection on MapLabelSource {
       for (final entry in bucket.entries) {
         final state = entry.state;
         final data = state.data;
-        final textAnchor = entry.textProjectionIndex < 0
+        final textAnchor = data.screenSpace && data.textPlaced
+            ? Offset.zero
+            : entry.textProjectionIndex < 0
             ? null
             : projected[entry.textProjectionIndex];
-        final iconAnchor = entry.iconProjectionIndex < 0
+        final iconAnchor = data.screenSpace && data.iconPlaced
+            ? Offset.zero
+            : entry.iconProjectionIndex < 0
             ? null
             : projected[entry.iconProjectionIndex];
         entry.textPosition = _reuseScreenPosition(
@@ -73,6 +77,7 @@ extension _LabelProjection on MapLabelSource {
       entry
         ..textProjectionIndex = -1
         ..iconProjectionIndex = -1;
+      if (data.screenSpace) continue;
       if (data.textPlaced) {
         entry.textProjectionIndex = projectionIndex;
         matches =
@@ -109,6 +114,7 @@ extension _LabelProjection on MapLabelSource {
     _projectionCoordinates.clear();
     for (final entry in _orderedEntries) {
       final data = entry.state.data;
+      if (data.screenSpace) continue;
       if (data.textPlaced) {
         _projectionCoordinates.add((
           latitude: data.lat,
@@ -150,7 +156,7 @@ Offset? _reuseScreenPosition(
   double offsetX,
   double offsetY,
 ) {
-  if (projectedAnchor == null) return null;
+  if (projectedAnchor == null || !projectedAnchor.isFinite) return null;
   final x = projectedAnchor.dx + offsetX;
   final y = projectedAnchor.dy + offsetY;
   if (previous?.dx == x && previous?.dy == y) return previous;

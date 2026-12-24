@@ -51,6 +51,23 @@ double _pointScale(WidgetTester tester) =>
 }
 
 void main() {
+  test('screen-space text rasterizes at the projected size', () {
+    final label = symbolLabel(
+      'A',
+      32,
+      screenSpace: true,
+      textTransform: const LabelAffineTransform(xx: 4, yy: 4),
+      textW: 24,
+      haloWidth: 1,
+    );
+    final scale = DefaultTextScale.of(label, _key, exact: true);
+
+    expect(scale.fontSize, 128);
+    expect(scale.boxWidth, 96);
+    expect(scale.haloWidth, 4);
+    expect(label.textTransform.xx * scale.ratio, 1);
+  });
+
   test('integer and grid-aligned sizes shape exactly', () {
     for (final size in [4.0, 12.0, 13.0, 13.25, 16.0, 23.0, 64.0, 100.0]) {
       expect(DefaultTextScale.snapFontSize(size, _key), size);

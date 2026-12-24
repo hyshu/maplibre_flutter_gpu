@@ -63,10 +63,18 @@ class const DefaultTextScale({
     DefaultTextReshapeBudget? budget,
   }) {
     final evaluated = data.fontSize;
+    // Screen-space symbols can have a constant 4x perspective scale. Shape
+    // them at display size so the atlas never magnifies a small glyph.
+    var displaySize = evaluated;
+    if (data.screenSpace && !data.alongLine) {
+      final axis = data.textTransform;
+      final scale = math.sqrt(axis.xx * axis.xx + axis.xy * axis.xy);
+      if (scale.isFinite && scale > 1) displaySize *= scale.clamp(1.0, 4.0);
+    }
     var fontSize = exact
-        ? evaluated
-        : _keptFontSize(evaluated, previous, key) ??
-              snapFontSize(evaluated, key);
+        ? displaySize
+        : _keptFontSize(displaySize, previous, key) ??
+              snapFontSize(displaySize, key);
     if (previous != null &&
         fontSize != previous.fontSize &&
         budget != null &&
