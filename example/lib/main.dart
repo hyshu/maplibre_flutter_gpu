@@ -41,7 +41,7 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
   var _positions = const <_LandmarkPosition>[];
   var _zoom = 1.35;
   var _styleReady = false;
-  var _projection = MapProjection.mercator;
+  var _projection = MapProjection.globe;
   var _switchingProjection = false;
 
   void _onMapCreated(MapLibreMapController controller) {
@@ -50,8 +50,11 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
     _projectLandmarks();
   }
 
-  void _onStyleLoaded() {
-    if (!mounted) return;
+  Future<void> _onStyleLoaded() async {
+    final controller = _controller;
+    if (!mounted || controller == null) return;
+    await controller.setProjection(_projection);
+    if (!mounted || !identical(controller, _controller)) return;
     setState(() => _styleReady = true);
   }
 

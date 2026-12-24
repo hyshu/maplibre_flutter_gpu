@@ -3,7 +3,8 @@
 This sample displays landmarks from around the world as regular Flutter
 widgets above the map.
 
-- Switches between Globe and Mercator with the map projection button
+- Starts on a globe and blends into Mercator between zoom levels 11 and 12
+- Lets you switch between automatic projection and a flat map
 - Uses `MapLibreMapController.toScreenOffsets` to hide markers behind the globe
 - Keeps Flutter markers attached while the camera moves
 - Opens a landmark list from the list button and flies to the selection
