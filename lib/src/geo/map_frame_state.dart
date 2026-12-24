@@ -33,6 +33,9 @@ class const MapFrameState({
   /// Values from separate map instances are unrelated.
   required final int sequence,
 
+  /// Whether this frame renders a globe or a blend with Mercator.
+  final bool isGlobeRendering = false,
+
   /// Map-space projection for this exact adopted frame, when available.
   ///
   /// The matrix accepts origin-relative world pixels for X/Y and meters above
@@ -40,7 +43,7 @@ class const MapFrameState({
   /// coordinates. Native data is copied into Dart and may be retained after
   /// the frame callback. Treat the matrix as read-only.
   ///
-  /// This is null when the native renderer does not provide a transform.
+  /// This is null on a globe and when the renderer has no transform.
   /// Frame equality compares transforms by snapshot identity.
   final MapLibreGpuMapTransform? mapTransform,
 }) {
@@ -53,6 +56,7 @@ class const MapFrameState({
           other.physicalSize == physicalSize &&
           other.devicePixelRatio == devicePixelRatio &&
           other.sequence == sequence &&
+          other.isGlobeRendering == isGlobeRendering &&
           identical(other.mapTransform, mapTransform);
 
   @override
@@ -62,6 +66,7 @@ class const MapFrameState({
     physicalSize,
     devicePixelRatio,
     sequence,
+    isGlobeRendering,
     mapTransform,
   );
 

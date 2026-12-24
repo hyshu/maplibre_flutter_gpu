@@ -76,6 +76,7 @@ extension _MapInitialization on _MapLibreMapState {
     );
     if (result == MaplibreBridge.initSuccess) {
       _initialized = true;
+      _bridge.setGlobeFreeBearing(widget.rotateGesturesEnabled);
       _bridge.setTileBatching(tileBatchingEnabled);
 
       return true;

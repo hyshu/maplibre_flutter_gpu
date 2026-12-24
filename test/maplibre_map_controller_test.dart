@@ -623,6 +623,48 @@ void main() {
     controller.dispose();
   });
 
+  test('projection changes refresh markers without moving the camera', () {
+    final controller = MapLibreMapController.bind(FakeControllerBridge());
+    MapFrameState frame(bool globe) => MapFrameState(
+      camera: const CameraPosition(target: LatLng(0, 0)),
+      logicalSize: const Size(400, 300),
+      physicalSize: const Size(800, 600),
+      devicePixelRatio: 2,
+      sequence: 1,
+      isGlobeRendering: globe,
+    );
+    controller.notifyCameraChanged(frameState: frame(false));
+    final observed = <bool>[];
+    controller.addListener(
+      () => observed.add(controller.frameState!.isGlobeRendering),
+    );
+    expect(frame(true), isNot(frame(false)));
+    expect(controller.notifyCameraChanged(frameState: frame(true)), isFalse);
+    expect(controller.notifyCameraChanged(frameState: frame(true)), isFalse);
+    expect(controller.notifyCameraChanged(frameState: frame(false)), isFalse);
+    expect(observed, [true, false]);
+    controller.dispose();
+  });
+
+  test('globe offsets suppress hidden anchors and extra worlds', () {
+    final bridge = FakeControllerBridge()
+      ..isGlobeRendering = true
+      ..zoom = 0;
+    final controller = MapLibreMapController.bind(bridge);
+    const point = LatLng(0, 0);
+    expect(controller.isGlobeRendering, isTrue);
+    expect(controller.toScreenOffsets(point), [Offset.zero]);
+    bridge.occluded = true;
+    expect(controller.isCoordinateOccluded(point), isTrue);
+    expect(
+      controller.toScreenOffsets(point, padding: const EdgeInsets.all(100)),
+      isEmpty,
+    );
+    controller.dispose();
+    expect(() => controller.isGlobeRendering, throwsStateError);
+    expect(() => controller.isCoordinateOccluded(point), throwsStateError);
+  });
+
   test('camera values serialize like maplibre_gl', () {
     const position = CameraPosition(
       bearing: 20,

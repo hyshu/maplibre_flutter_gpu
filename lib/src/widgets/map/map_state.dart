@@ -204,6 +204,10 @@ class _MapLibreMapState extends State<MapLibreMap>
       _gestures.cancelScaleGestureAndEndGesture();
       _controller?.cancelCameraUpdates();
     }
+    if (_initialized &&
+        oldWidget.rotateGesturesEnabled != widget.rotateGesturesEnabled) {
+      _bridge.setGlobeFreeBearing(widget.rotateGesturesEnabled);
+    }
     final scaleGesturesDisabled =
         cameraControlled ||
         (!widget.scrollGesturesEnabled &&

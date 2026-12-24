@@ -486,8 +486,9 @@ mixin _CameraController on _ControllerBinding {
   /// `true` when the camera differs from the previously adopted frame, or from
   /// the cached [cameraPosition] before the first adoption. Without frame
   /// metadata, it reads MapLibre and compares with the cached camera.
-  /// When `notifyListeners` is `true`, a changed position or [viewportChanged]
-  /// also notifies listeners.
+  /// When `notifyListeners` is `true`, changes to the camera, projection or
+  /// viewport notify listeners. A projection change alone keeps the camera
+  /// stationary and returns `false`.
   /// The caller reports viewport changes after a native frame is available
   /// so listeners can project coordinates using the updated viewport.
   /// When [frameState] is provided, both caches use its snapshot before any
@@ -499,6 +500,9 @@ mixin _CameraController on _ControllerBinding {
   }) {
     _ensureNotDisposed();
     final bool changed;
+    final projectionChanged =
+        frameState != null &&
+        frameState.isGlobeRendering != (_frameState?.isGlobeRendering ?? false);
     if (frameState != null) {
       final previousCamera = _frameState?.camera ?? _cameraPosition;
       changed = frameState.camera != previousCamera;
@@ -507,7 +511,7 @@ mixin _CameraController on _ControllerBinding {
     } else {
       changed = _syncCameraFromBridge();
     }
-    if ((changed || viewportChanged) && notifyListeners) {
+    if ((changed || viewportChanged || projectionChanged) && notifyListeners) {
       super.notifyListeners();
     }
 

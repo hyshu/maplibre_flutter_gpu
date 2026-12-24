@@ -12,9 +12,16 @@ import 'package:maplibre_flutter_gpu/src/state/gesture/gesture_options.dart';
 class _RecordingBridge implements MaplibreBridge {
   final scaleCalls = <({double scale, double x, double y})>[];
   final moveCalls = <Offset>[];
+  final dragPositions = <Offset>[];
   final rotationCalls = <double>[];
   final pitchCalls = <double>[];
   final animatedScaleCalls = <({double amount, Offset? focus})>[];
+
+  @override
+  void dragBy(Offset delta, Offset position) {
+    moveCalls.add(delta);
+    dragPositions.add(position);
+  }
 
   @override
   void moveBy(double dx, double dy) => moveCalls.add(Offset(dx, dy));
@@ -553,12 +560,18 @@ void main() {
       ScaleStartDetails(kind: PointerDeviceKind.touch, pointerCount: 1),
     );
     coordinator.onScaleUpdate(
-      ScaleUpdateDetails(focalPointDelta: const Offset(8, 5), pointerCount: 1),
+      ScaleUpdateDetails(
+        focalPoint: const Offset(90, 120),
+        localFocalPoint: const Offset(36, 42),
+        focalPointDelta: const Offset(8, 5),
+        pointerCount: 1,
+      ),
     );
 
     expect(coordinator.isScaleGestureActive, isTrue);
     expect(host.beginCalls, 1);
     expect(bridge.moveCalls, [const Offset(8, 5)]);
+    expect(bridge.dragPositions, [const Offset(36, 42)]);
 
     coordinator.onScaleEnd(ScaleEndDetails(pointerCount: 1));
     await tester.pump();

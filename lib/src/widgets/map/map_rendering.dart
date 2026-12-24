@@ -175,6 +175,7 @@ extension _MapRendering on _MapLibreMapState {
               ),
               devicePixelRatio: _viewport.devicePixelRatio,
               sequence: _gpuRenderer!.frameSeq,
+              isGlobeRendering: transform == null && bridge.isGlobeRendering,
               mapTransform: transform == null
                   ? null
                   : MapLibreGpuMapTransform(
@@ -190,6 +191,12 @@ extension _MapRendering on _MapLibreMapState {
       final location = widget.userLocation;
       _userLocationProjection.value = frame == null || location == null
           ? null
+          : frame.isGlobeRendering
+          ? UserLocationProjection.captureGlobe(
+              location: location,
+              frame: frame,
+              project: bridge.wrappedLatLonsToScreen,
+            )
           : UserLocationProjection.capture(
               location: location,
               frame: frame,

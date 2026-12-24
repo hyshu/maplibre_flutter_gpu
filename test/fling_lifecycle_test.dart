@@ -99,7 +99,7 @@ void main() {
     expect(source, contains('if (_gestureRenderScheduled) return;'));
     expect(source, contains('scheduleFrameCallback((_)'));
     expect(source, contains('if (cameraChanged) _scheduleGestureRender();'));
-    expect(source, contains('bridge.moveBy(delta.dx, delta.dy);'));
+    expect(source, contains('bridge.dragBy(delta, details.localFocalPoint);'));
     expect(source, contains('_scheduleGestureRender();'));
   });
 

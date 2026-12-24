@@ -1,6 +1,39 @@
 part of 'maplibre_map_controller.dart';
 
+/// A projection accepted by the root `projection.type` style property.
+enum MapProjection {
+  /// A flat map with horizontal world copies.
+  mercator('mercator'),
+
+  /// A globe that blends into Mercator between zoom levels 11 and 12.
+  globe('globe'),
+
+  /// A spherical view at every zoom level.
+  verticalPerspective('vertical-perspective');
+
+  const MapProjection(this.styleName);
+
+  /// The spelling used in MapLibre style JSON.
+  final String styleName;
+}
+
 mixin _ProjectionController on _CameraController {
+  /// Whether the map is rendering a globe or transitioning to Mercator.
+  bool get isGlobeRendering {
+    _ensureNotDisposed();
+
+    return _bridge.isGlobeRendering;
+  }
+
+  /// Whether the globe hides [latLng] behind the horizon.
+  ///
+  /// This is always false on a flat map. It does not test viewport bounds.
+  bool isCoordinateOccluded(LatLng latLng) {
+    _ensureNotDisposed();
+
+    return _bridge.isLocationOccluded(latLng.latitude, latLng.longitude);
+  }
+
   /// Projects `latLng` into the map viewport's logical-pixel coordinate space.
   ///
   /// The origin is the top-left corner of the [MapLibreMap]. The returned
@@ -43,7 +76,8 @@ mixin _ProjectionController on _CameraController {
   /// Projects every visible horizontal world copy of `latLng`.
   ///
   /// Multiple offsets can be returned when a low zoom shows the same wrapped
-  /// world more than once. [padding] expands the viewport used to retain
+  /// world more than once. On the globe, a visible anchor has one offset and
+  /// an anchor behind the horizon has none. [padding] expands the viewport to retain
   /// copies, which lets an overlay remain mounted while its anchor is just
   /// outside an edge.
   List<Offset> toScreenOffsets(
@@ -51,6 +85,17 @@ mixin _ProjectionController on _CameraController {
     EdgeInsets padding = EdgeInsets.zero,
   }) {
     _ensureNotDisposed();
+    if (isGlobeRendering) {
+      if (isCoordinateOccluded(latLng)) return const [];
+      final offset = toScreenOffset(latLng);
+      final visible =
+          offset.dx >= -padding.left &&
+          offset.dx <= _bridge.logicalWidth + padding.right &&
+          offset.dy >= -padding.top &&
+          offset.dy <= _bridge.logicalHeight + padding.bottom;
+
+      return visible ? [offset] : const [];
+    }
     final width = _bridge.logicalWidth;
     final height = _bridge.logicalHeight;
     final camera = _cameraPosition;

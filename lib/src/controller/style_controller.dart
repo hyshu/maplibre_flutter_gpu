@@ -3,6 +3,18 @@ part of 'maplibre_map_controller.dart';
 mixin _StyleController on _ControllerBinding {
   var _styleChangeGeneration = 0;
 
+  /// Sets the loaded style's projection and requests a frame.
+  ///
+  /// Call this after [MapLibreMap.onStyleLoadedCallback]. The returned future
+  /// completes when the native style accepts the change. Loading a different
+  /// style restores the projection specified by that style.
+  Future<void> setProjection(MapProjection projection) async {
+    _ensureNotDisposed();
+    await _prepareStyleMutation();
+    _bridge.setStyleProjection(projection.styleName);
+    _onStyleMutationRequested?.call();
+  }
+
   /// Starts loading a replacement map style from `styleString`.
   ///
   /// `styleString` can be raw style JSON, a URL, an absolute file path, a
