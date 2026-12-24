@@ -145,6 +145,7 @@ compile_bridge_objects() {
             -fvisibility=hidden \
             -fvisibility-inlines-hidden \
             -DMLN_RENDER_BACKEND_COMMAND_EXPORT=1 \
+            -DMLN_WITH_GLOBE=1 \
             -DMLN_TEXT_SHAPING_HARFBUZZ=1 \
             -DMLN_USE_UNORDERED_DENSE=1 \
             -DRAPIDJSON_HAS_STDSTRING=1 \

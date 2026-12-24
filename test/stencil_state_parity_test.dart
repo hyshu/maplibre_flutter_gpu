@@ -402,7 +402,7 @@ void main() {
     );
     expect(paint, contains('command_export::StencilModeType::ClippingMask'));
     expect(
-      paint,
+      paint.replaceAll(RegExp(r'\s+'), ' '),
       contains(
         'static_cast<uint32_t>(stencilID), command_export::StencilModeType::ClippingMask',
       ),
@@ -410,7 +410,7 @@ void main() {
     expect(
       paint,
       contains(
-        'payload.drawableUBO = {reinterpret_cast<const uint8_t*>(matrix.data())',
+        'reinterpret_cast<const uint8_t*>(projection.fallback_matrix.data())',
       ),
     );
     expect(
@@ -419,7 +419,15 @@ void main() {
     );
     expect(
       maskFunction,
-      contains('emitClippingMaskCommand(*this, tileID, stencilID)'),
+      contains(
+        'emitClippingMaskCommand(*this, tileID, stencilID, state.isGlobeRendering())',
+      ),
+    );
+    expect(
+      maskFunction,
+      contains(
+        'emitClippingMaskCommand(*this, tileID, tileClippingMaskIDs.at(tileID), false)',
+      ),
     );
     expect(group, contains('parameters.renderTileClippingMasks(stencilTiles)'));
     expect(group, isNot(contains('emitClippingMaskCommand')));

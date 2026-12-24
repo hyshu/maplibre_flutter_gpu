@@ -641,6 +641,30 @@ void main() {
     expect(label.renderOrder, 29);
   });
 
+  test('screen-space anchors and font face metrics survive both decoders', () {
+    final export = _Export()..u32(LabelExportAbi.flags, 1 | 16 | 32);
+    final label = _decode([export], _Blob()).single;
+    expect(label.screenSpace, isTrue);
+    expect(label.textBaseline, 10 / 24);
+    final statik = _SplitExport(LabelStaticExportAbi.size);
+    final dynamic = _SplitExport(LabelDynamicExportAbi.size)
+      ..u32(LabelDynamicExportAbi.flags, 1 | 16 | 32);
+    final decoded = decodeLabelDynamicExports(
+      bytes: dynamic.bytes,
+      blob: _Blob().build(),
+      count: 1,
+      stride: LabelDynamicExportAbi.size,
+      staticLabels: decodeLabelStaticExports(
+        bytes: statik.bytes,
+        blob: _Blob().build(),
+        count: 1,
+        stride: LabelStaticExportAbi.size,
+      ),
+    ).single;
+    expect(decoded.screenSpace, isTrue);
+    expect(decoded.textBaseline, 10 / 24);
+  });
+
   test('decodes placement, line, and style flags independently', () {
     final export = _Export()
       ..u32(LabelExportAbi.flags, 15)
@@ -650,6 +674,8 @@ void main() {
     final label = _decode(<_Export>[export], _Blob()).single;
 
     expect(label.textPlaced, isTrue);
+    expect(label.screenSpace, isFalse);
+    expect(label.textBaseline, isNull);
     expect(label.iconPlaced, isTrue);
     expect(label.alongLine, isTrue);
     expect(label.iconAlongLine, isTrue);

@@ -10,7 +10,8 @@
 static void captureMapTransform(const mln::TransformState& state) {
     g_mapTransformMetadata.valid = 0u;
     const auto size = state.getSize();
-    if (size.isEmpty()) return;
+    // A Mercator world-pixel matrix cannot describe a curved surface.
+    if (size.isEmpty() || state.isGlobeRendering()) return;
 
     mln::mat4 matrix;
     // Match MapLibre's near-clipped projection for fill extrusion depth.
@@ -120,8 +121,11 @@ bool endCommandFrameOnOwner(
     }
     if (renderedState) {
         g_snapshotTransform = *renderedState;
-        g_snapshotVisibleRegion =
-            visibleRegionForTransform(*renderedState);
+        // Four corners can all be in space. Native globe bounds also sample
+        // the horizon and account for visible poles and the antimeridian.
+        g_snapshotVisibleRegion = renderedState->isGlobeRendering()
+            ? g_map->latLngBoundsForCameraUnwrapped(*g_snapshotCamera)
+            : visibleRegionForTransform(*renderedState);
     } else {
         g_snapshotTransform.reset();
         g_snapshotVisibleRegion.reset();
@@ -129,7 +133,7 @@ bool endCommandFrameOnOwner(
     if (renderedState) {
         captureMapTransform(*renderedState);
     } else {
-        captureMapTransform(g_map->getTransfromState());
+        captureMapTransform(g_map->getTransformState());
     }
     return true;
 }

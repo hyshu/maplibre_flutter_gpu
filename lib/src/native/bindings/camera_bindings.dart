@@ -40,6 +40,8 @@ mixin MaplibreBridgeCameraBindings {
   Int32VoidD? _isCameraMoving;
   Int32VoidD? _cancelCameraTransitions;
   Int32VoidD? _cameraPreservesFrame;
+  DragByD? _dragBy;
+  VoidInt32D? _setGlobeFreeBearing;
   late final MoveByD _moveBy;
   late final ScaleByD _scaleBy;
 
@@ -119,6 +121,23 @@ mixin MaplibreBridgeCameraBindings {
     );
 
     return true;
+  }
+
+  /// Lets globe gestures turn the bearing as a drag crosses a pole.
+  void setGlobeFreeBearing(bool enabled) {
+    _lifecycle.ensureActive();
+    _setGlobeFreeBearing?.call(enabled ? 1 : 0);
+  }
+
+  /// Moves the surface under the pointer to [position] in logical pixels.
+  void dragBy(Offset delta, Offset position) {
+    _lifecycle.ensureActive();
+    final drag = _dragBy;
+    if (drag == null) {
+      moveBy(delta.dx, delta.dy);
+    } else {
+      drag(delta.dx, delta.dy, position.dx, position.dy);
+    }
   }
 
   /// Enables or disables native tile batching for later frames.

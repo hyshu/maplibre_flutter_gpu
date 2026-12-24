@@ -41,6 +41,18 @@ abstract final class ShaderType {
   /// Lights prepared terrain derivatives in map layer order.
   static const hillshade = 17;
 
+  /// Depth-only planet mesh for occluding 3D features.
+  static const globeDepth = 18;
+
+  /// Fullscreen sky behind the map.
+  static const sky = 19;
+
+  /// Light scattered through the atmosphere above the globe.
+  static const atmosphere = 20;
+
+  /// Digital elevation tiles shaded by an elevation color ramp.
+  static const colorRelief = 21;
+
   /// Sentinel for an unrecognized shader type.
   static const unknown = 255;
 }

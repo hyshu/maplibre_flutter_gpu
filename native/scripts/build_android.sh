@@ -137,9 +137,14 @@ REQUIRED_SYMBOLS=(
     maplibre_set_min_pitch
     maplibre_set_tile_lod
     maplibre_set_prefetch_zoom_delta
+    maplibre_drag_by
+    maplibre_set_globe_free_bearing
+    maplibre_is_globe_rendering
+    maplibre_is_location_occluded
     maplibre_set_tile_batching
     maplibre_style_get_source_attributions
     maplibre_style_set
+    maplibre_style_set_projection
 )
 EXPORTED="$("${LLVM_NM}" --dynamic --defined-only --extern-only "${TEMP_OUTPUT}" | awk '{print $NF}')"
 for symbol in "${REQUIRED_SYMBOLS[@]}"; do

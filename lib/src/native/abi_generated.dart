@@ -9,6 +9,7 @@
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandTexture)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandStencil)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandDepthRange)
+//   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandProjection)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandRenderTarget)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandFillExtrusionPart)
 //   vendor/maplibre-native/include/mln/command_export/draw_command.hpp (CommandFillExtrusionFeatures)
@@ -77,6 +78,18 @@ abstract final class CommandDepthRangeAbi {
   static const int nearDepth = 0;
   static const int farDepth = 4;
   static const int far3D = 8;
+}
+
+/// Byte offsets of C++ `CommandProjection` (size 176).
+abstract final class CommandProjectionAbi {
+  CommandProjectionAbi._();
+  static const int size = 176;
+  static const int matrix = 0;
+  static const int fallbackMatrix = 64;
+  static const int tileMercatorCoords = 128;
+  static const int clippingPlane = 144;
+  static const int transition = 160;
+  static const int translate = 168;
 }
 
 /// Byte offsets of C++ `CommandRenderTarget` (size 12).

@@ -5,11 +5,16 @@
 #include "labels/label_session.hpp"
 
 #include <mln/map/transform_state.hpp>
+#include <mln/map/tile_projector.hpp>
+#include <mln/text/glyph.hpp>
+#include <mln/util/constants.hpp>
+#include <mln/util/projection.hpp>
 #include <mln/renderer/possibly_evaluated_property_value.hpp>
 #include <mln/renderer/render_tile.hpp>
 #include <mln/renderer/renderer.hpp>
 #include <mln/style/layer.hpp>
 #include <mln/style/layers/symbol_layer.hpp>
+#include <mln/style/layers/symbol_layer_impl.hpp>
 #include <mln/style/layers/symbol_layer_properties.hpp>
 #include <mln/style/style.hpp>
 #include <mln/tile/geometry_tile_data.hpp>
@@ -32,6 +37,9 @@
 namespace {
 
 using namespace maplibre_bridge::labels;
+
+// Dart uses this baseline for a single horizontal line of font-face glyphs.
+static_assert(mln::util::ONE_EM == 24 && mln::Glyph::borderSize + mln::Shaping::yOffset == -14);
 
 class ExportFeature final : public mln::GeometryTileFeature {
 public:
@@ -244,9 +252,25 @@ mln::Point<float> resolvePlannedPaintTranslation(LabelSessionState& session,
                                                   const mln::TransformState& state,
                                                   const std::array<float, 2>& translation,
                                                   mln::style::TranslateAnchorType anchor) {
-    if (anchor == mln::style::TranslateAnchorType::Viewport ||
+    if (session.layerPaintPlans[layerPlanIndex].screenSpace) {
+        const auto size = state.getSize();
+        return {translation[0] * size.width / mln::util::EXTENT, -translation[1] * size.height / mln::util::EXTENT};
+    }
+    if ((!state.isGlobeRendering() && anchor == mln::style::TranslateAnchorType::Viewport) ||
         (translation[0] == 0 && translation[1] == 0)) {
         return {translation[0], translation[1]};
+    }
+
+    if (state.isGlobeRendering()) {
+        const mln::UnwrappedTileID tileID{
+            symbol.tileWrap, mln::CanonicalTileID{symbol.canonicalZ, symbol.canonicalX, symbol.canonicalY}};
+        const auto delta = mln::RenderTile::tileUnitTranslation(tileID, translation, anchor, state);
+        const mln::TileProjector projector(state, tileID);
+        const auto point = symbol.tileAnchor;
+        const auto before = projector.project({point.x, point.y}).point;
+        const auto after = projector.project({point.x + delta[0], point.y + delta[1]}).point;
+        return {static_cast<float>((after.x - before.x) * state.getSize().width * 0.5),
+                static_cast<float>((before.y - after.y) * state.getSize().height * 0.5)};
     }
 
     const PaintTranslationKey key{
@@ -288,7 +312,7 @@ void bridge_extractLabels(const mln::TransformState* renderedState) {
     auto* renderer = g_frontend->getRenderer();
     if (!renderer || !g_map) return;
 
-    const auto currentState = g_map->getTransfromState();
+    const auto currentState = g_map->getTransformState();
     const auto& state = renderedState ? *renderedState : currentState;
     const float zoom = static_cast<float>(state.getZoom());
     const auto styleLayers = g_map->getStyle().getLayers();
@@ -325,13 +349,15 @@ void bridge_extractLabels(const mln::TransformState* renderedState) {
         auto layerID = rawLayer->getID();
         const auto* evaluatedLayer = renderer->getEvaluatedLayerProperties(layerID);
         if (!evaluatedLayer) continue;
-        const auto& evaluated =
-            static_cast<const mln::style::SymbolLayerProperties&>(*evaluatedLayer).evaluated;
+        const auto& properties = static_cast<const mln::style::SymbolLayerProperties&>(*evaluatedLayer);
+        const auto& evaluated = properties.evaluated;
         const auto metadata = session.layerMetadata.find(layerID);
         if (metadata == session.layerMetadata.end()) continue;
         const auto planIndex = session.layerPaintPlans.size();
         session.layerPaintPlans.push_back(
             makeLayerPaintPlan(&metadata->first, metadata->second.index, metadata->second.hash, evaluated));
+        const auto& screenSpace = properties.layerImpl().layout.get<mln::style::SymbolScreenSpace>();
+        session.layerPaintPlans.back().screenSpace = screenSpace.isConstant() && screenSpace.asConstant();
         metadata->second.paintPlanIndex = planIndex;
     }
 
@@ -346,7 +372,19 @@ void bridge_extractLabels(const mln::TransformState* renderedState) {
         const auto& candidateLayerPlans = layerPlansForSymbol(session, symbol);
         if (candidateLayerPlans.empty()) continue;
 
-        const auto& anchorLatLng = symbol.anchorLatLng;
+        // Layout properties are shared by every paint layer in a symbol bucket.
+        const bool screenSpace = session.layerPaintPlans[candidateLayerPlans.front()].screenSpace;
+        auto anchorLatLng = symbol.anchorLatLng;
+        if (state.isGlobeRendering()) {
+            // Unprojecting a hidden anchor from its screen pixel would select
+            // a different coordinate on the near side of the sphere.
+            constexpr auto units = double(mln::util::tileSize_D) / mln::util::EXTENT;
+            anchorLatLng = mln::Projection::unproject(
+                {(symbol.canonicalX * mln::util::tileSize_D + symbol.tileAnchor.x * units),
+                 (symbol.canonicalY * mln::util::tileSize_D + symbol.tileAnchor.y * units)},
+                std::exp2(symbol.canonicalZ), mln::LatLng::Wrapped);
+            if (!screenSpace && state.isLocationOccluded(anchorLatLng)) continue;
+        }
 
         float textWidth = 0;
         float textHeight = 0;
@@ -405,7 +443,8 @@ void bridge_extractLabels(const mln::TransformState* renderedState) {
         base.iconSize = symbol.iconSize;
         base.flags = (textOK ? kTextPlaced : 0u) | (iconOK ? kIconPlaced : 0u) |
                      (symbol.alongLine ? kTextAlongLine : 0u) |
-                     (symbol.iconAlongLine ? kIconAlongLine : 0u);
+                     (symbol.iconAlongLine ? kIconAlongLine : 0u) |
+                     (symbol.fontFaceBaseline ? kFontFaceBaseline : 0u);
         base.textAngle = symbol.textAngle;
         base.iconAngle = symbol.iconAngle;
         base.crossTileID = symbol.crossTileID;
@@ -414,6 +453,17 @@ void bridge_extractLabels(const mln::TransformState* renderedState) {
         base.textOffsetY = textCenterY;
         base.iconOffsetX = iconCenterX;
         base.iconOffsetY = iconCenterY;
+        if (screenSpace) {
+            // The screen matrix maps the tile extent to the viewport, with positive Y pointing up.
+            const auto size = state.getSize();
+            const auto x = symbol.tileAnchor.x * size.width / mln::util::EXTENT;
+            const auto y = size.height * (1.0f - symbol.tileAnchor.y / mln::util::EXTENT);
+            base.flags |= kScreenSpace;
+            base.textOffsetX += x;
+            base.textOffsetY += y;
+            base.iconOffsetX += x;
+            base.iconOffsetY += y;
+        }
         base.letterSpacing = symbol.letterSpacing;
         base.lineHeight = symbol.lineHeight;
         base.maxWidth = symbol.maxWidth;

@@ -195,6 +195,14 @@ class const LabelData({
   /// Whether the icon follows a line.
   final bool iconAlongLine = false,
 
+  /// Whether offsets start at the viewport origin instead of the map anchor.
+  final bool screenSpace = false,
+
+  /// Alphabetic baseline below the text box center in ems, when available.
+  ///
+  /// Null lets Flutter center the paragraph using its own metrics.
+  final double? textBaseline,
+
   /// Label angle in radians for line placement.
   final double angle = 0,
 

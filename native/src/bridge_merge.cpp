@@ -39,6 +39,10 @@ void bridge_mergeCommands(mln::command_export::FrameData& fd) {
                c.shaderType != ShaderType::LinePattern &&
                c.shaderType != ShaderType::Circle &&
                c.shaderType != ShaderType::Raster &&
+               c.shaderType != ShaderType::ColorRelief &&
+               c.shaderType != ShaderType::GlobeDepth &&
+               c.shaderType != ShaderType::Sky &&
+               c.shaderType != ShaderType::Atmosphere &&
                c.shaderType != ShaderType::ClippingMask &&
                c.shaderType != ShaderType::BackgroundPattern &&
                c.shaderType != ShaderType::Heatmap &&
@@ -54,6 +58,12 @@ void bridge_mergeCommands(mln::command_export::FrameData& fd) {
     // content identity. Only DD line vertices still use bridge-side expansion.
     assignPackedFillExtrusionBufferIds(commands);
     prepareLineGpuVertices(commands);
+    // Tile batches and preprojected fills cannot represent a curved surface.
+    if (std::any_of(commands.begin(), commands.end(), [](const DrawCommand& command) {
+            return (command.flags & DrawCommandFlags::Globe) != 0 ||
+                   command.shaderType == ShaderType::Sky || command.shaderType == ShaderType::Atmosphere ||
+                   command.shaderType == ShaderType::GlobeDepth;
+        })) return;
     if (g_tileBatchingEnabled.load(std::memory_order_relaxed)) batchTileCommands(fd);
 
     if (commands.size() <= 1) return;

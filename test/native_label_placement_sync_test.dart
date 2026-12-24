@@ -42,25 +42,14 @@ void main() {
     ).readAsStringSync();
 
     expect(placement, contains('void Placement::refreshPlacedSymbolData('));
-    expect(placement, contains('projection.projectFeature('));
+    expect(placement, contains('projection.placeFeature('));
     expect(
       placement,
       contains('evaluateSizeForFeature(ctx.partiallyEvaluatedTextSize'),
     );
     expect(placement, contains('calculateVariableRenderShift('));
     expect(placement, contains('ctx.hasIconTextFit'));
-    expect(collision, contains('void CollisionIndex::projectFeature('));
-    final refreshStart = collision.indexOf(
-      'void CollisionIndex::projectFeature(',
-    );
-    final refreshEnd = collision.indexOf(
-      'std::pair<bool, bool> CollisionIndex::placeLineFeature(',
-      refreshStart,
-    );
-    final refreshBody = collision.substring(refreshStart, refreshEnd);
-    expect(refreshBody, contains('placeLineFeature(feature,'));
-    expect(refreshBody, isNot(contains('collisionGrid.hitTest')));
-    expect(refreshBody, isNot(contains('insertFeature(')));
+    expect(collision, contains('!allowOverlap && collisionGrid.hitTest('));
     expect(renderer, contains('uint32_t bucketInstanceID = 0;'));
     expect(renderer, contains('uint32_t symbolInstanceIndex = 0;'));
     expect(
@@ -83,6 +72,17 @@ void main() {
       placementRefreshStart,
       placementRefreshEnd,
     );
+    for (final kind in ['text', 'icon']) {
+      final call = placementRefreshBody
+          .split('projection.placeFeature(*${kind}Feature,')
+          .last
+          .split(');')
+          .first;
+      expect(call, contains('ctx.tileProjector,'));
+      expect(call, contains('ctx.${kind}LabelPlane,'));
+      expect(call, matches(RegExp(r',\s*true,\s*ctx\.pitch')));
+    }
+    expect(placementRefreshBody, isNot(contains('insertFeature(')));
     expect(
       placementRefreshBody,
       isNot(contains('bucket.getSymbols(item.sortKeyRange)')),
@@ -218,7 +218,10 @@ void main() {
     expect(placement, contains('const bool iconAlongLine ='));
     expect(placement, contains('.alongLine = textAlongLine,'));
     expect(placement, contains('.iconAlongLine = iconAlongLine,'));
-    expect(placement, contains('const Point<float> variableAnchorScreenShift'));
+    expect(
+      placement,
+      contains('const auto variableAnchorScreenShift = variableScreenShift('),
+    );
     expect(
       placement,
       contains('textVisual.offset += variableAnchorScreenShift;'),
@@ -273,56 +276,52 @@ void main() {
     expect(labels, isNot(contains('layer->getIconOpacity()')));
   });
 
-  test(
-    'native point transforms include shader perspective and map rotation',
-    () {
-      final layout = File(
-        'vendor/maplibre-native/src/mln/layout/symbol_layout.cpp',
-      ).readAsStringSync();
-      final instance = File(
-        'vendor/maplibre-native/src/mln/layout/symbol_instance.hpp',
-      ).readAsStringSync();
-      final placement = File(
-        'vendor/maplibre-native/src/mln/text/placement.cpp',
-      ).readAsStringSync();
+  test('native point transforms include shader perspective and map rotation', () {
+    final layout = File(
+      'vendor/maplibre-native/src/mln/layout/symbol_layout.cpp',
+    ).readAsStringSync();
+    final instance = File(
+      'vendor/maplibre-native/src/mln/layout/symbol_instance.hpp',
+    ).readAsStringSync();
+    final placement = File('vendor/maplibre-native/src/mln/text/placement.cpp')
+        .readAsStringSync();
 
-      expect(instance, contains('bool iconOffsetDefined = false;'));
-      expect(
-        layout,
-        contains(
-          'iconOffsetDefined = !leader.layout.get<IconOffset>().isUndefined();',
+    expect(instance, contains('bool iconOffsetDefined = false;'));
+    expect(
+      layout,
+      contains(
+        'iconOffsetDefined = !leader.layout.get<IconOffset>().isUndefined();',
+      ),
+    );
+    expect(layout, contains('.iconOffsetDefined = iconOffsetDefined,'));
+    expect(placement, contains('const float cameraToAnchorDistance ='));
+    expect(placement, contains('const float perspectiveRatio ='));
+    expect(placement, contains('exportData.iconOffsetDefined'));
+    expect(placement, contains('0.5f + 0.5f * distanceRatio'));
+    expect(
+      placement,
+      contains('const bool rotateInShader = rotateWithMap && !pitchWithMap &&'),
+    );
+    expect(
+      placement,
+      matches(
+        RegExp(
+          r'ctx\.getLayout\(\)\.get<style::SymbolPlacement>\(\)\s*=='
+          r'\s*style::SymbolPlacementType::Point',
         ),
-      );
-      expect(layout, contains('.iconOffsetDefined = iconOffsetDefined,'));
-      expect(placement, contains('const float cameraToAnchorDistance ='));
-      expect(placement, contains('const float perspectiveRatio ='));
-      expect(placement, contains('exportData.iconOffsetDefined'));
-      expect(placement, contains('0.5f + 0.5f * distanceRatio'));
-      expect(
-        placement,
-        contains(
-          'const bool rotateInShader = rotateWithMap && !pitchWithMap &&',
-        ),
-      );
-      expect(
-        placement,
-        matches(
-          RegExp(
-            r'ctx\.getLayout\(\)\.get<style::SymbolPlacement>\(\)\s*=='
-            r'\s*style::SymbolPlacementType::Point',
-          ),
-        ),
-      );
-      expect(
-        placement,
-        contains('project(tileAnchor + Point<float>{1, 0}, tileMatrix).first'),
-      );
-      expect(
-        placement,
-        contains('widgetRotation += std::atan2(mapEastAxis.y, mapEastAxis.x);'),
-      );
-    },
-  );
+      ),
+    );
+    expect(
+      placement,
+      contains(
+        'labelPlane.toClipSpaceFromTile(tileAnchor + Point<float>{1, 0}).point',
+      ),
+    );
+    expect(
+      placement,
+      contains('widgetRotation += std::atan2(mapEastAxis.y, mapEastAxis.x);'),
+    );
+  });
 
   test(
     'native export ranks allow-overlap, viewport-y, and sort-key paint order',

@@ -30,6 +30,23 @@ mixin MaplibreBridgeProjectionBindings {
   GetVisibleRegionD? _getVisibleRegion;
   DoubleArgD? _getMetersPerPixelAtLatitude;
 
+  Int32VoidD? _isGlobeRendering;
+  OcclusionD? _isLocationOccluded;
+
+  /// Whether the current frame uses globe projection, including its transition.
+  bool get isGlobeRendering {
+    _lifecycle.ensureActive();
+
+    return (_isGlobeRendering?.call() ?? 0) != 0;
+  }
+
+  /// Whether the globe hides a geographic coordinate behind the horizon.
+  bool isLocationOccluded(double latitude, double longitude) {
+    _lifecycle.ensureActive();
+
+    return (_isLocationOccluded?.call(latitude, longitude) ?? 0) != 0;
+  }
+
   /// Camera zoom required by the meters-per-pixel fallback.
   double getCameraZoom();
 
@@ -173,6 +190,8 @@ mixin MaplibreBridgeProjectionBindings {
   }
 
   /// Projects coordinates at explicit horizontal world copies.
+  ///
+  /// A point hidden behind the globe has non-finite screen coordinates.
   List<Offset> wrappedLatLonsToScreen(
     List<({double latitude, double longitude, int tileWrap})> coordinates,
   ) {

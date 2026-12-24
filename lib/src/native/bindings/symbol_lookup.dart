@@ -304,6 +304,21 @@ extension _MaplibreBridgeSymbolLookup on MaplibreBridge {
         'maplibre_frame_release',
       );
     });
+    _symbols.lookUpGroup('globe projection', () {
+      _isGlobeRendering = _lib.lookupFunction<Int32VoidN, Int32VoidD>(
+        'maplibre_is_globe_rendering',
+      );
+      _isLocationOccluded = _lib.lookupFunction<OcclusionN, OcclusionD>(
+        'maplibre_is_location_occluded',
+      );
+      _dragBy = _lib.lookupFunction<DragByN, DragByD>('maplibre_drag_by');
+      _setGlobeFreeBearing = _lib.lookupFunction<VoidInt32N, VoidInt32D>(
+        'maplibre_set_globe_free_bearing',
+      );
+      _styleSetProjection = _lib.lookupFunction<StyleSetN, StyleSetD>(
+        'maplibre_style_set_projection',
+      );
+    });
     _symbols.lookUpGroup('tile batching', () {
       _setTileBatching = _lib.lookupFunction<VoidInt32N, VoidInt32D>(
         'maplibre_set_tile_batching',

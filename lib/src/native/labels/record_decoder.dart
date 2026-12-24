@@ -224,6 +224,10 @@ List<LabelData> decodeLabelExports({
           iconPlaced: (flags & _iconPlacedFlag) != 0,
           alongLine: (flags & _textAlongLineFlag) != 0,
           iconAlongLine: (flags & _iconAlongLineFlag) != 0,
+          screenSpace: (flags & _screenSpaceFlag) != 0,
+          textBaseline: (flags & _fontFaceBaselineFlag) != 0
+              ? _fontFaceBaseline
+              : null,
           angle: data.getFloat32(
             offset + LabelExportAbi.textAngle,
             Endian.little,

@@ -210,6 +210,11 @@ typedef ProjectWrappedCoordinatesD = void Function(
   int count,
 );
 
+typedef DragByN = Void Function(Double dx, Double dy, Double x, Double y);
+typedef DragByD = void Function(double dx, double dy, double x, double y);
+typedef OcclusionN = Int32 Function(Double latitude, Double longitude);
+typedef OcclusionD = int Function(double latitude, double longitude);
+
 typedef MoveByN = Void Function(Double dx, Double dy);
 typedef MoveByD = void Function(double dx, double dy);
 

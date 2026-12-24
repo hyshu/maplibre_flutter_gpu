@@ -13,6 +13,7 @@ mixin MaplibreBridgeStyleBindings {
   // The bridge resolves these optional native callbacks.
   StyleStringVoidD? _styleLastError;
   StyleSetD? _styleSet;
+  StyleSetD? _styleSetProjection;
   StyleStringVoidD? _styleGetJson;
   StyleStringVoidD? _styleGetLayerIds;
   StyleStringVoidD? _styleGetSourceIds;
@@ -52,6 +53,21 @@ mixin MaplibreBridgeStyleBindings {
     final value = styleValue.toNativeUtf8();
     try {
       if (callback(value) == 0) _throwStyleError('setStyle failed');
+    } finally {
+      calloc.free(value);
+    }
+  }
+
+  /// Updates the projection on the current style without reloading its sources.
+  void setStyleProjection(String name) {
+    _lifecycle.ensureActive();
+    final callback = _symbols.requireSymbol(
+      _styleSetProjection,
+      'setProjection',
+    );
+    final value = name.toNativeUtf8();
+    try {
+      if (callback(value) == 0) _throwStyleError('setProjection failed');
     } finally {
       calloc.free(value);
     }
