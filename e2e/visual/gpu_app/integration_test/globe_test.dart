@@ -149,6 +149,9 @@ void main() {
       expect(map.isCoordinateOccluded(origin), isFalse);
       expect(map.isCoordinateOccluded(farSide), isTrue);
       expect(map.toScreenOffsets(farSide), isEmpty);
+      expect(map.toScreenOffsets(farSide, includeOccluded: true), [
+        map.toScreenOffset(farSide),
+      ]);
       expect(map.toScreenOffsets(origin), hasLength(1));
       expect(
         (map.toScreenOffset(origin) - const Offset(256, 256)).distance,

@@ -620,6 +620,10 @@ void main() {
       const Offset(144, 300),
       const Offset(656, 300),
     ]);
+    expect(
+      controller.toScreenOffsets(const LatLng(0, 0), includeOccluded: true),
+      controller.toScreenOffsets(const LatLng(0, 0)),
+    );
     controller.dispose();
   });
 
@@ -660,6 +664,10 @@ void main() {
       controller.toScreenOffsets(point, padding: const EdgeInsets.all(100)),
       isEmpty,
     );
+    expect(controller.toScreenOffsets(point, includeOccluded: true), [
+      Offset.zero,
+    ]);
+    expect(controller.toScreenOffsets(point), isEmpty);
     controller.dispose();
     expect(() => controller.isGlobeRendering, throwsStateError);
     expect(() => controller.isCoordinateOccluded(point), throwsStateError);

@@ -135,7 +135,12 @@ every zoom or `MapProjection.mercator` to switch back to the flat map.
 Loading a new style restores its own projection.
 
 For markers, use `controller.toScreenOffsets(position)`. A point behind the
-horizon has no visible offset. For custom GPU drawing, check
+horizon is omitted by default. Pass `includeOccluded: true` to keep its
+projected offset within the padded viewport. The [landmarks example](example/)
+uses `isCoordinateOccluded(position)` to draw rear markers behind the map
+so the globe covers them gradually.
+
+For custom GPU drawing, check
 `context.mapTransform` before using it. A single Mercator matrix cannot
 describe the globe, so the transform is null while the globe is visible.
 
@@ -401,7 +406,7 @@ instance received by `onMapCreated` for later use.
 | `toScreenLocation(latLng)` | Converts a geographic coordinate to logical screen pixels. |
 | `toScreenLocationBatch(latLngs)` | Converts multiple geographic coordinates in one call. |
 | `toScreenOffset(latLng)` | Synchronous `Offset` version of `toScreenLocation`. |
-| `toScreenOffsets(latLng, padding: ...)` | Returns visible viewport positions, including wrapped copies on a flat map. |
+| `toScreenOffsets(latLng, padding: ..., includeOccluded: false)` | Returns visible viewport positions, including wrapped copies on a flat map. |
 | `isGlobeRendering` | Whether the map is rendering the globe or blending into Mercator. |
 | `isCoordinateOccluded(latLng)` | Whether a point is behind the globe's horizon, independent of viewport bounds. |
 | `toLatLng(screenLocation)` | Converts logical screen pixels to a geographic coordinate. |

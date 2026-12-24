@@ -86,24 +86,23 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
         : null;
     final positions = <_LandmarkPosition>[];
     for (final landmark in worldLandmarks) {
-      if (globe == null) {
-        for (final offset in controller.toScreenOffsets(
-          landmark.location,
-          padding: _landmarkViewportPadding,
-        )) {
-          positions.add(_LandmarkPosition(landmark: landmark, offset: offset));
-        }
-        continue;
-      }
-      // A rear anchor can still have a visible badge beyond the horizon.
-      final behind = controller.isCoordinateOccluded(landmark.location);
-      final offset = controller.toScreenOffset(landmark.location);
-      final direction = globe.direction(
-        offset,
-        behind: behind,
-        size: _selectedLandmarkMarkerSize * landmarkMarkerScale(zoom),
+      final offsets = controller.toScreenOffsets(
+        landmark.location,
+        padding: _landmarkViewportPadding,
+        includeOccluded: true,
       );
-      if (direction != null) {
+      for (final offset in offsets) {
+        if (globe == null) {
+          positions.add(_LandmarkPosition(landmark: landmark, offset: offset));
+          continue;
+        }
+        final behind = controller.isCoordinateOccluded(landmark.location);
+        final direction = globe.direction(
+          offset,
+          behind: behind,
+          size: _selectedLandmarkMarkerSize * landmarkMarkerScale(zoom),
+        );
+        if (direction == null) continue;
         positions.add(
           _LandmarkPosition(
             landmark: landmark,
