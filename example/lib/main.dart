@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'globe_marker.dart';
 import 'landmarks.dart';
 
 const _landmarkMarkerSize = 46.0;
@@ -78,16 +79,44 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
   void _projectLandmarks() {
     final controller = _controller;
     if (controller == null || !mounted) return;
+    final frame = controller.frameState;
+    final zoom = controller.cameraPosition?.zoom ?? _zoom;
+    final globe = frame != null && frame.isGlobeRendering
+        ? GlobeMarkerLayout(frame.camera, frame.logicalSize)
+        : null;
+    final positions = <_LandmarkPosition>[];
+    for (final landmark in worldLandmarks) {
+      if (globe == null) {
+        for (final offset in controller.toScreenOffsets(
+          landmark.location,
+          padding: _landmarkViewportPadding,
+        )) {
+          positions.add(_LandmarkPosition(landmark: landmark, offset: offset));
+        }
+        continue;
+      }
+      // A rear anchor can still have a visible badge beyond the horizon.
+      final behind = controller.isCoordinateOccluded(landmark.location);
+      final offset = controller.toScreenOffset(landmark.location);
+      final direction = globe.direction(
+        offset,
+        behind: behind,
+        size: _selectedLandmarkMarkerSize * landmarkMarkerScale(zoom),
+      );
+      if (direction != null) {
+        positions.add(
+          _LandmarkPosition(
+            landmark: landmark,
+            offset: offset,
+            direction: direction,
+            behind: behind,
+          ),
+        );
+      }
+    }
     setState(() {
-      _zoom = controller.cameraPosition?.zoom ?? _zoom;
-      _positions = [
-        for (final landmark in worldLandmarks)
-          for (final offset in controller.toScreenOffsets(
-            landmark.location,
-            padding: _landmarkViewportPadding,
-          ))
-            _LandmarkPosition(landmark: landmark, offset: offset),
-      ];
+      _zoom = zoom;
+      _positions = positions;
     });
   }
 
@@ -204,6 +233,15 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
       builder: (context, constraints) => Stack(
         children: [
           Positioned.fill(
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: Stack(
+                  children: _markers(constraints.biggest, behind: true),
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
             child: MapLibreMap(
               styleString: MapLibreStyles.openfreemapLiberty,
               initialCameraPosition: const CameraPosition(
@@ -215,18 +253,22 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
               onStyleLoadedCallback: _onStyleLoaded,
             ),
           ),
-          for (final position in _positions)
-            if (_isOnScreen(position.offset, constraints.biggest))
-              _LandmarkMarker(
-                position: position,
-                selected: _selected == position.landmark,
-                zoom: _zoom,
-                onTap: () => unawaited(_visit(position.landmark)),
-              ),
+          ..._markers(constraints.biggest, behind: false),
         ],
       ),
     ),
   );
+
+  List<Widget> _markers(Size size, {required bool behind}) => [
+    for (final position in _positions)
+      if (position.behind == behind && _isOnScreen(position.offset, size))
+        _LandmarkMarker(
+          position: position,
+          selected: _selected == position.landmark,
+          zoom: _zoom,
+          onTap: () => unawaited(_visit(position.landmark)),
+        ),
+  ];
 
   bool _isOnScreen(Offset offset, Size size) =>
       offset.dx >= -_landmarkViewportPadding.left &&
@@ -258,9 +300,11 @@ class _LandmarkMarker extends StatelessWidget {
         (selected ? _selectedLandmarkMarkerFontSize : _landmarkMarkerFontSize) *
         scale;
 
+    final center = position.offset + position.direction * (size / 2);
+
     return Positioned(
-      left: position.offset.dx - size / 2,
-      top: position.offset.dy - size,
+      left: center.dx - size / 2,
+      top: center.dy - size / 2,
       child: Semantics(
         button: true,
         label: 'Fly to ${landmark.name}, ${landmark.country}',
@@ -301,7 +345,15 @@ class _LandmarkMarker extends StatelessWidget {
 }
 
 class _LandmarkPosition {
-  const new({required this.landmark, required this.offset});
+  const new({
+    required this.landmark,
+    required this.offset,
+    this.direction = const Offset(0, -1),
+    this.behind = false,
+  });
+
+  final Offset direction;
+  final bool behind;
 
   final WorldLandmark landmark;
   final Offset offset;
