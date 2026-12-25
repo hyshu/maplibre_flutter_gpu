@@ -27,6 +27,23 @@ class GlobeMarkerLayout {
   late final double _down;
   late final double _depth;
 
+  /// Bounds of the projected horizon in logical pixels, or null when the
+  /// camera is too close for the contour to form a finite ellipse.
+  Rect? get horizon {
+    final a = _depth * _depth - _radius * _radius;
+    if (a <= 0 || _focalLength <= 0) return null;
+    // Complete the square in the ray-sphere tangency equation. Pitch shifts
+    // the projected center and stretches the vertical axis.
+    final center = _center + Offset(0, _focalLength * _depth * _down / a);
+    final width = 2 * _focalLength * _radius / math.sqrt(a);
+
+    return Rect.fromCenter(
+      center: center,
+      width: width,
+      height: width * math.sqrt(1 + _down * _down / a),
+    );
+  }
+
   /// Offset from the anchor to the badge center, in units of badge radius.
   /// Returns null for rear anchors safely inside the globe's silhouette.
   Offset? direction(

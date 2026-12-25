@@ -249,6 +249,7 @@ camera throw `StateError`.
 - [Globe projection, interactive markers and camera movement](example/)
 - [Style controls and location tracking](examples/map_style_controls/)
 - [Point clustering](examples/map_clusters/)
+- [Pacific globe with atmosphere and landmark pins](examples/map_globe/) (macOS)
 - [Heatmap and hillshade layers](examples/map_layers/)
 - [Custom 3D rendering](examples/gpu_map_scene/)
 - [Android TV navigation](examples/tv_map_explorer/)
