@@ -34,7 +34,7 @@ class _LandmarkPinsState extends State<LandmarkPins> {
         : null;
     if (map != null && frame != null) {
       final scale = landmarkMarkerScale(frame.camera.zoom);
-      for (final landmark in worldLandmarks) {
+      for (final landmark in globe?.landmarksInPaintOrder ?? worldLandmarks) {
         final selected = landmark == _selected;
         final size = (selected ? 54.0 : 46.0) * scale;
         for (final anchor in map.toScreenOffsets(
@@ -70,6 +70,7 @@ class _LandmarkPinsState extends State<LandmarkPins> {
           );
           (behind ? rear : front).add(
             Positioned.fromRect(
+              key: globe == null ? null : ValueKey(landmark),
               rect: Rect.fromCenter(center: center, width: size, height: size),
               child: behind
                   ? badge

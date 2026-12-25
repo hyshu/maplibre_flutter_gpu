@@ -3,12 +3,15 @@ import 'dart:ui';
 
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 
+import 'landmarks.dart';
+
 /// Places circular badges against the horizon of the sample's unpadded map.
 ///
 /// The map itself covers the hidden part of a badge in the rear layer.
 class GlobeMarkerLayout {
   GlobeMarkerLayout(CameraPosition camera, Size viewport)
-    : _center = viewport.center(Offset.zero),
+    : _camera = camera,
+      _center = viewport.center(Offset.zero),
       // Native's default vertical field of view is 2 * atan(1 / 3).
       _focalLength = 1.5 * viewport.height {
     final latitude = camera.target.latitude.clamp(-85.051129, 85.051129);
@@ -21,11 +24,55 @@ class GlobeMarkerLayout {
     _depth = _focalLength + _radius * math.cos(pitch);
   }
 
+  final CameraPosition _camera;
   final Offset _center;
   final double _focalLength;
   late final double _radius;
   late final double _down;
   late final double _depth;
+
+  /// Paints distant anchors first on both sides of the horizon. Equal
+  /// distances retain the sample's original landmark order.
+  Iterable<WorldLandmark> get landmarksInPaintOrder {
+    const radians = math.pi / 180;
+    final latitude = _camera.target.latitude * radians;
+    final sinLat = math.sin(latitude);
+    final cosLat = math.cos(latitude);
+    final bearing = _camera.bearing * radians;
+    final pitch = _camera.tilt * radians;
+    // Camera position relative to the globe center in local east, north
+    // and up axes. Pitch moves the eye opposite the viewing bearing.
+    final horizontal = _focalLength * math.sin(pitch);
+    final east = -horizontal * math.sin(bearing);
+    final north = -horizontal * math.cos(bearing);
+    final up = _radius + _focalLength * math.cos(pitch);
+
+    // All anchors share a radius, so larger dot products mean shorter
+    // distances to the camera, including for anchors behind the globe.
+    double proximity(LatLng point) {
+      final lat = point.latitude * radians;
+      final delta = (point.longitude - _camera.target.longitude) * radians;
+      final x = math.cos(lat) * math.sin(delta);
+      final y = math.sin(lat);
+      final z = math.cos(lat) * math.cos(delta);
+
+      return east * x +
+          north * (cosLat * y - sinLat * z) +
+          up * (sinLat * y + cosLat * z);
+    }
+
+    final order =
+        [
+          for (final (index, landmark) in worldLandmarks.indexed)
+            (index: index, proximity: proximity(landmark.location)),
+        ]..sort((a, b) {
+          final result = a.proximity.compareTo(b.proximity);
+
+          return result == 0 ? a.index.compareTo(b.index) : result;
+        });
+
+    return order.map((entry) => worldLandmarks[entry.index]);
+  }
 
   /// Bounds of the projected horizon in logical pixels, or null when the
   /// camera is too close for the contour to form a finite ellipse.

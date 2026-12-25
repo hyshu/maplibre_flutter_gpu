@@ -14,6 +14,44 @@ void main() {
   final radius = 1024 / (2 * math.pi);
   final horizon = radius / math.sqrt(1 + 2 * radius / focal);
 
+  test('overlapping landmarks keep their order across the horizon', () {
+    // From these views both anchors are visible, only Paris is visible,
+    // then both anchors are hidden. Paris stays closer throughout.
+    for (final longitude in [88.0, 92.0, 94.0]) {
+      final globe = GlobeMarkerLayout(
+        CameraPosition(
+          target: LatLng(11.1 - (longitude - 88) * 0.37, longitude),
+          zoom: 1.15,
+          bearing: -69,
+        ),
+        const Size(402, 874),
+      );
+      expect(
+        globe.landmarksInPaintOrder.map((pin) => pin.name),
+        containsAllInOrder(['Big Ben', 'Eiffel Tower']),
+      );
+    }
+  });
+
+  test('bearing changes the nearest landmark on a tilted globe', () {
+    Iterable<String> order(double bearing) {
+      final globe = GlobeMarkerLayout(
+        CameraPosition(
+          target: const LatLng(50, 1),
+          zoom: 1,
+          tilt: 45,
+          bearing: bearing,
+        ),
+        viewport,
+      );
+
+      return globe.landmarksInPaintOrder.map((pin) => pin.name);
+    }
+
+    expect(order(90), containsAllInOrder(['Eiffel Tower', 'Big Ben']));
+    expect(order(-90), containsAllInOrder(['Big Ben', 'Eiffel Tower']));
+  });
+
   test('badges meet the horizon continuously on all sides', () {
     for (final normal in const [
       Offset(1, 0),

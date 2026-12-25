@@ -85,7 +85,7 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
         ? GlobeMarkerLayout(frame.camera, frame.logicalSize)
         : null;
     final positions = <_LandmarkPosition>[];
-    for (final landmark in worldLandmarks) {
+    for (final landmark in globe?.landmarksInPaintOrder ?? worldLandmarks) {
       final offsets = controller.toScreenOffsets(
         landmark.location,
         padding: _landmarkViewportPadding,
@@ -107,6 +107,7 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
           _LandmarkPosition(
             landmark: landmark,
             offset: offset,
+            onGlobe: true,
             direction: direction,
             behind: behind,
           ),
@@ -262,6 +263,7 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
     for (final position in _positions)
       if (position.behind == behind && _isOnScreen(position.offset, size))
         _LandmarkMarker(
+          key: position.onGlobe ? ValueKey(position.landmark) : null,
           position: position,
           selected: _selected == position.landmark,
           zoom: _zoom,
@@ -278,6 +280,7 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
 
 class _LandmarkMarker extends StatelessWidget {
   const new({
+    super.key,
     required this.position,
     required this.selected,
     required this.zoom,
@@ -348,10 +351,12 @@ class _LandmarkPosition {
     required this.landmark,
     required this.offset,
     this.direction = const Offset(0, -1),
+    this.onGlobe = false,
     this.behind = false,
   });
 
   final Offset direction;
+  final bool onGlobe;
   final bool behind;
 
   final WorldLandmark landmark;
