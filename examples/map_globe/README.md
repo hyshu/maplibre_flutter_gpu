@@ -16,6 +16,9 @@ The sample shares the [landmarks example](../../example/)'s locations and
 horizon layout. It draws rear pins behind the map so they disappear gradually
 at the horizon.
 
+The star field follows a small fraction of the camera's 3D rotation.
+Stars drift smoothly across the poles and stay fixed during a pure zoom.
+
 A soft blue-white glow follows the globe's horizon beneath the front pins.
 The glow and Native atmospheric scattering fade out between zooms 3 and 6
 as the blue ocean and green land blend into Liberty's colors. The globe

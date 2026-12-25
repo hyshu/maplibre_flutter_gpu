@@ -83,13 +83,7 @@ class _GlobePageState extends State<_GlobePage> {
                 return Stack(
                   fit: StackFit.expand,
                   children: [
-                    CustomPaint(
-                      painter: StarField(
-                        camera.target.longitude,
-                        camera.target.latitude,
-                        camera.bearing,
-                      ),
-                    ),
+                    StarField(camera: camera),
                     LandmarkPins(controller: map, child: child!),
                     const Positioned(
                       bottom: 6,
