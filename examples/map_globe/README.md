@@ -1,7 +1,14 @@
 # Pacific globe
 
+Use a MapLibreBridge built from this branch. Older iOS binaries can load the
+style but display a flat map. Run `./native/scripts/package_darwin.sh all`
+from the repository root to rebuild the Apple frameworks.
+
 Run the macOS sample with `flutter pub get` and `flutter run -d macos` from
-this directory. The example needs internet access for the OpenFreeMap Liberty
+this directory. For an iPhone, select a signing team for Runner in
+`ios/Runner.xcworkspace` and run `flutter run --release -d <device-id>`.
+
+The example needs internet access for the OpenFreeMap Liberty
 style, tiles, sprites and glyphs.
 
 Drag to rotate the globe, pinch to zoom or tap a pin to visit a landmark.
