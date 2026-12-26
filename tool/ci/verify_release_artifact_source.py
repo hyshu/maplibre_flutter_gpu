@@ -6,7 +6,9 @@ import subprocess
 import sys
 
 
-VERSION = rb"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+STABLE = rb"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+GLOBE_DEV = rb"0\.5\.0-dev\.[1-9][0-9]*"
+VERSION = rb"(?:" + STABLE + rb"|" + GLOBE_DEV + rb")"
 PUBSPEC_VERSION = (
     rb"^version:[ \t]+(?P<quote>['\"]?)(?P<version>"
     + VERSION
@@ -30,6 +32,7 @@ EXAMPLE_PACKAGES = (
     "example",
     "examples/gpu_map_scene",
     "examples/map_clusters",
+    "examples/map_globe",
     "examples/map_layers",
     "examples/map_style_controls",
     "examples/tv_map_explorer",
@@ -69,7 +72,7 @@ def _git(repository: Path, *arguments: str) -> bytes:
 def _version_match(content: bytes, pattern: bytes) -> re.Match:
     matches = list(re.finditer(pattern, content, re.MULTILINE))
     if len(matches) != 1:
-        raise ValueError("expected exactly one stable package version")
+        raise ValueError("expected exactly one supported package version")
     return matches[0]
 
 
@@ -81,12 +84,18 @@ def _normalize_version(content: bytes, pattern: bytes, expected: bytes) -> bytes
     return content[:start] + b"<package-version>" + content[end:]
 
 
-def _normalize_lockfile(content: bytes, expected: bytes) -> bytes:
+def _normalize_lockfile(content: bytes, expected: bytes, path: str) -> bytes:
+    if path == "examples/map_globe/pubspec.lock":
+        content = _normalize_dependency(content, expected, b"maplibre_flutter_landmarks_example")
+    return _normalize_dependency(content, expected, b"maplibre_flutter_gpu")
+
+
+def _normalize_dependency(content: bytes, expected: bytes, package: bytes) -> bytes:
     # Only the path dependency's version may change. Other locked inputs stay fixed.
-    pattern = rb"^  maplibre_flutter_gpu:\r?\n(?P<body>(?:    [^\n]*\n)+)"
+    pattern = rb"^  " + package + rb":\r?\n(?P<body>(?:    [^\n]*\n)+)"
     blocks = list(re.finditer(pattern, content, re.MULTILINE))
     if len(blocks) != 1:
-        raise ValueError("expected one maplibre_flutter_gpu lockfile entry")
+        raise ValueError("expected one local package lockfile entry")
     block = blocks[0]
     body = block["body"]
     if not re.search(rb"^    source: path\r?$", body, re.MULTILINE):
@@ -170,7 +179,7 @@ def verify_source(repository: Path, artifact_source: str, release: str) -> None:
                     _verify_windows_visual_setup(*contents)
                     continue
                 normalized = [
-                    _normalize_lockfile(content, version)
+                    _normalize_lockfile(content, version, path)
                     if path in LOCKFILES
                     else _normalize_version(content, VERSION_FILES[path], version)
                     for content, version in zip(contents, versions)

@@ -24,16 +24,17 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      - name: Require protected main source
+      - name: Require a protected release branch
         env:
           EXPECTED_REPOSITORY: hyshu/maplibre_flutter_gpu
           ACTUAL_REPOSITORY: ${{ github.repository }}
-          ACTUAL_REF: ${{ github.ref }}
+          REF_PROTECTED: ${{ github.ref_protected }}
         shell: bash
         run: |
           set -euo pipefail
           test "$ACTUAL_REPOSITORY" = "$EXPECTED_REPOSITORY"
-          test "$ACTUAL_REF" = refs/heads/main
+          test "$REF_PROTECTED" = true
+          python3 tool/ci/check_release_branch.py artifacts
 
       - name: Require publish metadata
         run: ./tool/ci/check_publish.sh --metadata-only

@@ -31,16 +31,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Require protected main source
+      - name: Require a protected release branch
         env:
           EXPECTED_REPOSITORY: hyshu/maplibre_flutter_gpu
           ACTUAL_REPOSITORY: ${{ github.repository }}
-          ACTUAL_REF: ${{ github.ref }}
+          REF_PROTECTED: ${{ github.ref_protected }}
         shell: bash
         run: |
           set -euo pipefail
           test "$ACTUAL_REPOSITORY" = "$EXPECTED_REPOSITORY"
-          test "$ACTUAL_REF" = refs/heads/main
+          test "$REF_PROTECTED" = true
+          python3 tool/ci/check_release_branch.py prepare
 
       - name: Require publish metadata
         run: ./tool/ci/check_publish.sh --metadata-only
@@ -61,7 +62,7 @@ jobs:
           test "$(jq -r .path <<<"$run_json")" = \
             '.github/workflows/release-artifacts.yml'
           test "$(jq -r .event <<<"$run_json")" = workflow_dispatch
-          test "$(jq -r .head_branch <<<"$run_json")" = main
+          test "$(jq -r .head_branch <<<"$run_json")" = "$GITHUB_REF_NAME"
           test "$(jq -r .conclusion <<<"$run_json")" = success
           source_sha="$(jq -r .head_sha <<<"$run_json")"
           [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
