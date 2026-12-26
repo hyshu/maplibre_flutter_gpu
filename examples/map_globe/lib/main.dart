@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
+import 'package:maplibre_flutter_landmarks_example/globe_marker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'pins.dart';
@@ -37,10 +38,33 @@ class _GlobePageState extends State<_GlobePage> {
 
   Future<String> _load() => loadStyle().timeout(const Duration(seconds: 20));
 
-  CameraPosition _home(Size size) => CameraPosition(
-    target: const LatLng(0, 155),
-    zoom: math.log(size.shortestSide * 0.456 * 2 * math.pi / 512) / math.ln2,
-  );
+  CameraPosition _overview(Size size, {CameraPosition? from}) {
+    final target = from?.target ?? const LatLng(0, 155);
+    // Native scales the globe by the inverse cosine of the center latitude.
+    final latitude = target.latitude.clamp(-85.051129, 85.051129);
+    final world =
+        size.shortestSide *
+        0.456 *
+        2 *
+        math.pi *
+        math.cos(latitude * math.pi / 180);
+
+    return CameraPosition(
+      target: target,
+      bearing: from?.bearing ?? 0,
+      zoom: math.log(world / 512) / math.ln2,
+    );
+  }
+
+  bool _fitsGlobe(CameraPosition camera, Size size) {
+    final horizon = GlobeMarkerLayout(camera, size).horizon;
+
+    return horizon != null &&
+        horizon.left >= 0 &&
+        horizon.top >= 0 &&
+        horizon.right <= size.width &&
+        horizon.bottom <= size.height;
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -48,7 +72,7 @@ class _GlobePageState extends State<_GlobePage> {
     body: LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final home = _home(size);
+        final home = _overview(size);
 
         return FutureBuilder<String>(
           future: _style,
@@ -78,13 +102,40 @@ class _GlobePageState extends State<_GlobePage> {
                 onMapCreated: (controller) => setState(() => _map = controller),
               ),
               builder: (context, child) {
-                final camera = map?.frameState?.camera ?? home;
+                final frame = map?.frameState;
+                final camera = frame?.camera ?? home;
 
                 return Stack(
                   fit: StackFit.expand,
                   children: [
                     StarField(camera: camera),
                     LandmarkPins(controller: map, child: child!),
+                    if (map != null &&
+                        frame != null &&
+                        (!frame.isGlobeRendering || !_fitsGlobe(camera, size)))
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        child: SafeArea(
+                          bottom: false,
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: FilledButton.icon(
+                                icon: const Icon(Icons.public),
+                                label: const Text('Go to Globe'),
+                                onPressed: () => map.animateCamera(
+                                  CameraUpdate.newCameraPosition(
+                                    _overview(size, from: camera),
+                                  ),
+                                  duration: const Duration(milliseconds: 900),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     const Positioned(
                       bottom: 6,
                       right: 9,

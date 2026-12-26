@@ -20,11 +20,30 @@ void main() {
         .controller!;
     expect(map.isGlobeRendering, isTrue);
     expect(map.frameState!.camera.zoom, lessThan(4));
+    final globe = find.text('Go to Globe');
+    expect(globe, findsNothing);
     await tester.tap(pin);
     for (var i = 0; i < 60 && map.frameState!.camera.zoom < 8.99; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(map.frameState!.camera.zoom, closeTo(9, 0.02));
     expect(pin, findsOneWidget);
+    expect(globe, findsOneWidget);
+    final target = map.frameState!.camera.target;
+    await tester.tap(globe);
+    for (var i = 0; i < 60 && globe.evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(globe, findsNothing);
+    expect(map.isGlobeRendering, isTrue);
+    expect(map.frameState!.camera.zoom, lessThan(4));
+    expect(
+      map.frameState!.camera.target.latitude,
+      closeTo(target.latitude, 0.1),
+    );
+    expect(
+      map.frameState!.camera.target.longitude,
+      closeTo(target.longitude, 0.1),
+    );
   });
 }
