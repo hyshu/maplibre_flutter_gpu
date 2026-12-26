@@ -14,6 +14,21 @@ void main() {
   final radius = 1024 / (2 * math.pi);
   final horizon = radius / math.sqrt(1 + 2 * radius / focal);
 
+  test('the globe must cover the corners, not just the edges', () {
+    const phone = Size(402, 874);
+    GlobeMarkerLayout view(double zoom, {double tilt = 0}) => GlobeMarkerLayout(
+      CameraPosition(target: const LatLng(0, 0), zoom: zoom, tilt: tilt),
+      phone,
+    );
+
+    expect(view(2).coversViewport, isFalse);
+    expect(view(3).horizon!.height, greaterThan(phone.height));
+    expect(view(3).coversViewport, isFalse);
+    expect(view(4).coversViewport, isTrue);
+    expect(view(4, tilt: 60).coversViewport, isFalse);
+    expect(view(9, tilt: 60).coversViewport, isTrue);
+  });
+
   test('overlapping landmarks keep their order across the horizon', () {
     // From these views both anchors are visible, only Paris is visible,
     // then both anchors are hidden. Paris stays closer throughout.

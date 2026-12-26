@@ -56,16 +56,6 @@ class _GlobePageState extends State<_GlobePage> {
     );
   }
 
-  bool _fitsGlobe(CameraPosition camera, Size size) {
-    final horizon = GlobeMarkerLayout(camera, size).horizon;
-
-    return horizon != null &&
-        horizon.left >= 0 &&
-        horizon.top >= 0 &&
-        horizon.right <= size.width &&
-        horizon.bottom <= size.height;
-  }
-
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.black,
@@ -112,7 +102,8 @@ class _GlobePageState extends State<_GlobePage> {
                     LandmarkPins(controller: map, child: child!),
                     if (map != null &&
                         frame != null &&
-                        (!frame.isGlobeRendering || !_fitsGlobe(camera, size)))
+                        (!frame.isGlobeRendering ||
+                            GlobeMarkerLayout(camera, size).coversViewport))
                       Positioned(
                         top: 0,
                         left: 0,

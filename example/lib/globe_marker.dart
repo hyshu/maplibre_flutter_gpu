@@ -74,6 +74,17 @@ class GlobeMarkerLayout {
     return order.map((entry) => worldLandmarks[entry.index]);
   }
 
+  /// Whether the globe covers every corner of the unpadded viewport.
+  bool get coversViewport {
+    // With nonnegative pitch the top corners are farthest from the globe
+    // center. Test the top-left viewing ray, even when the horizon is open.
+    final dot = _focalLength * _depth - _center.dy * _down;
+    final raySquared = _center.distanceSquared + _focalLength * _focalLength;
+    final tangentSquared = _depth * _depth + _down * _down - _radius * _radius;
+
+    return dot > 0 && dot * dot >= raySquared * tangentSquared;
+  }
+
   /// Bounds of the projected horizon in logical pixels, or null when the
   /// camera is too close for the contour to form a finite ellipse.
   Rect? get horizon {
