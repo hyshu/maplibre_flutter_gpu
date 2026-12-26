@@ -1,17 +1,25 @@
 # Pacific globe
 
-Use a MapLibreBridge built from this branch. Older iOS binaries can load the
-style but display a flat map. Run `./native/scripts/package_darwin.sh all`
-from the repository root to rebuild the Apple frameworks.
+Build the native bridge from this branch before running the example. Older
+binaries can load the style but display a flat map. Run the commands for
+your target from the repository root.
 
-Run the macOS sample with `flutter pub get` and `flutter run -d macos` from
-this directory. For an iPhone, select a signing team for Runner in
-`ios/Runner.xcworkspace` and run `flutter run --release -d <device-id>`.
+| Target | Build command |
+|---|---|
+| Android | `./native/scripts/build_android.sh arm64-v8a` and `./native/scripts/build_android.sh x86_64` |
+| iOS and macOS | `./native/scripts/package_darwin.sh all` |
+| Linux | `./native/scripts/build_linux.sh` |
+| Windows | `.\native\scripts\build_windows.ps1` |
+
+From this directory, run `flutter pub get` and `flutter run -d <device-id>`.
+Use `flutter devices` to find the device ID. For an iPhone, select a signing
+team for Runner in `ios/Runner.xcworkspace` before running the app.
 
 The example needs internet access for the OpenFreeMap Liberty
 style, tiles, sprites and glyphs.
 
 Drag to rotate the globe, pinch to zoom or tap a pin to visit a landmark.
+Tap **Go to Globe** to zoom back out while keeping the current location centered.
 The sample shares the [landmarks example](../../example/)'s locations and
 horizon layout. It draws rear pins behind the map so they disappear gradually
 at the horizon.
