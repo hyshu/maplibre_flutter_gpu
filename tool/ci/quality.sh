@@ -14,6 +14,7 @@ flutter_packages=(
     example
     examples/gpu_map_scene
     examples/map_clusters
+    examples/map_globe
     examples/map_layers
     examples/map_style_controls
     examples/tv_map_explorer
@@ -69,6 +70,7 @@ unit_test_packages=(
     example
     examples/gpu_map_scene
     examples/map_clusters
+    examples/map_globe
     examples/map_layers
     examples/map_style_controls
     examples/tv_map_explorer
