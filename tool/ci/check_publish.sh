@@ -46,7 +46,7 @@ fi
 
 test -s android/src/main/jniLibs/arm64-v8a/libmaplibre_bridge.so
 test -s android/src/main/jniLibs/x86_64/libmaplibre_bridge.so
-test -f darwin/maplibre_flutter_gpu/Frameworks/MapLibreBridge.xcframework/Info.plist
+"${SCRIPT_DIR}/package_darwin_for_pub.sh"
 test -s hook/desktop_artifacts.json
 
 flutter pub get
@@ -64,6 +64,8 @@ import re
 import sys
 
 text = open(sys.argv[1], encoding="utf-8").read()
+if "MapLibreBridge.xcframework.zip" not in text or "MapLibreBridge.framework" in text:
+    raise SystemExit("error: pub must include only the zipped Darwin framework")
 match = re.search(r"^Total compressed archive size: ([0-9.]+) ([KMG]B)\.$", text, re.M)
 if match is None:
     raise SystemExit("error: pub archive size was not reported")

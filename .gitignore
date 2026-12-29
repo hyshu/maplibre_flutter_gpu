@@ -52,6 +52,7 @@ app.*.map.json
 # Generated native artifacts
 /android/src/main/jniLibs/*/libmaplibre_bridge.so
 /darwin/maplibre_flutter_gpu/Frameworks/MapLibreBridge.xcframework/
+/darwin/maplibre_flutter_gpu/Frameworks/MapLibreBridge.xcframework.zip
 /native/prebuilt/ios/
 /linux/*/libmaplibre_bridge.so
 /windows/*/maplibre_bridge.dll
