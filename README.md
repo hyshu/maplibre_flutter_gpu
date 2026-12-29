@@ -2,6 +2,16 @@
 
 Render MapLibre maps with Flutter GPU without Platform Views. Maps and Flutter Widgets stay smooth and synchronized, with support for custom 3D rendering.
 
+## Globe view
+
+Experimental globe support follows the [MapLibre Native globe prerelease](https://github.com/maplibre/maplibre-native/releases/tag/ios-v2026.10.19-globe).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/hyshu/maplibre_flutter_gpu/refs/heads/feat/globe/doc/images/globe.gif" alt="Zooming from the globe to Sydney Harbour and back" width="480">
+</p>
+
+See the [Globe example](https://github.com/hyshu/maplibre_flutter_gpu/tree/feat/globe/examples/map_globe) for implementation details.
+
 ## Widgets on the map
 
 Have you ever wanted to place a Flutter widget on a map as a marker?
