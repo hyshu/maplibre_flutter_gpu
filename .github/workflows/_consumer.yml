@@ -103,5 +103,9 @@ jobs:
         if: ${{ inputs.platform != 'android' }}
         run: flutter config --enable-swift-package-manager
 
+      - name: Build and verify the packaged macOS plugin
+        if: ${{ inputs.platform == 'macos' }}
+        run: ./tool/ci/test_macos_pub_consumer.sh
+
       - name: Build examples
         run: ./tool/ci/build_examples.sh "${{ inputs.platform }}"

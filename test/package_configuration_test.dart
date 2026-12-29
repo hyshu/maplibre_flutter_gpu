@@ -111,7 +111,9 @@ void main() {
     expect(pubignore, isNot(contains('/android/src/main/jniLibs/')));
     expect(
       pubignore,
-      isNot(contains('/darwin/maplibre_flutter_gpu/Frameworks/')),
+      contains(
+        '/darwin/maplibre_flutter_gpu/Frameworks/MapLibreBridge.xcframework/',
+      ),
     );
     expect(pubignore, contains('/linux/'));
     expect(pubignore, contains('/windows/'));
