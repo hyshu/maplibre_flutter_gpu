@@ -9,7 +9,9 @@ final class TestCommand {
     int drawableSize = 128,
     int propsSize = 48,
     int tilePropsSize = 0,
-    int sections = CommandPayloadSections.all,
+    int sections =
+        CommandPayloadSections.all &
+        ~(CommandPayloadSections.projection | CommandPayloadSections.colorRamp),
   }) {
     var cursor = (CommandPayloadHeaderAbi.size + drawableSize + 3) & ~3;
     cursor = (cursor + propsSize + 3) & ~3;
@@ -44,6 +46,16 @@ final class TestCommand {
       depthOffset = cursor;
       cursor += CommandDepthRangeAbi.size;
     }
+    if ((sections & CommandPayloadSections.projection) != 0) {
+      cursor = (cursor + 3) & ~3;
+      projectionOffset = cursor;
+      cursor += CommandProjectionAbi.size;
+    }
+    if ((sections & CommandPayloadSections.colorRamp) != 0) {
+      cursor = (cursor + 7) & ~7;
+      rampOffset = cursor;
+      cursor += CommandTextureAbi.size;
+    }
     payload = Uint8List((cursor + 7) & ~7);
     payloadData = ByteData.sublistView(payload);
     payloadData
@@ -75,6 +87,8 @@ final class TestCommand {
   var cameraOffset = -1;
   var fillExtrusionFeaturesOffset = -1;
   var depthOffset = -1;
+  var projectionOffset = -1;
+  var rampOffset = -1;
   int get drawableOffset => reader.drawableOffset;
   int get propsOffset => reader.propsOffset;
   int get tilePropsOffset => reader.tilePropsOffset;

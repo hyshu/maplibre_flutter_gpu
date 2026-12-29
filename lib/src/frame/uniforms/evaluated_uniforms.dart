@@ -17,6 +17,7 @@ void _packEvaluatedUniforms({
       shader == ShaderType.heatmap ||
       shader == ShaderType.hillshade ||
       shader == ShaderType.fillExtrusion ||
+      shader == ShaderType.colorRelief ||
       shader == ShaderType.raster ||
       shader == ShaderType.backgroundPattern) {
     _copyEvaluatedProps(

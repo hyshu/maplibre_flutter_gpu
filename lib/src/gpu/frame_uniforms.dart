@@ -4,6 +4,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import '../frame/ubo_abi.dart';
 import '../frame/uniform_packer.dart';
 import '../native/draw_command.dart';
+import '../native/abi_generated.dart';
 import '../native/command_payload.dart';
 import 'buffer_accounting.dart';
 import 'draw_entry.dart';
@@ -121,6 +122,15 @@ final class GpuFrameUniforms {
       if (!payload.read(commandData, entry.commandOffset)) {
         throw StateError(
           'Command payload changed while its frame was borrowed',
+        );
+      }
+      if (entry.globe) {
+        final start = entry.projectionUniformOffset;
+        _uniformBytes.setRange(
+          start,
+          start + CommandProjectionAbi.size,
+          payload.bytes,
+          payload.projectionOffset,
         );
       }
       final commandTexture = entry.texture;

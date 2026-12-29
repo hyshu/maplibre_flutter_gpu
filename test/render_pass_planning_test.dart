@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:maplibre_flutter_gpu/src/frame/draw_flags.dart';
 import 'package:maplibre_flutter_gpu/src/native/draw_command.dart';
 import 'package:maplibre_flutter_gpu/src/frame/render_pass_plan.dart';
 
@@ -23,6 +24,26 @@ RenderPassPlanningEntry _entry({
 );
 
 void main() {
+  test('globe masks and the planet depth mesh cull far-side triangles', () {
+    final mask = Object();
+    final plans = planRenderPasses(
+      [
+        _entry(shader: ShaderType.clippingMask, pipeline: mask),
+        _entry(
+          shader: ShaderType.clippingMask,
+          pipeline: mask,
+          flags: DrawCommandFlags.globe,
+        ),
+        _entry(shader: ShaderType.globeDepth, pipeline: Object()),
+        _entry(flags: DrawCommandFlags.globe, pipeline: Object()),
+      ],
+      hasDepthStencilAttachment: true,
+      attachmentInitiallyInitialized: false,
+    );
+
+    expect(plans.map((plan) => plan.cullBackFaces), [false, true, true, false]);
+  });
+
   test(
     'only adjacent entries with identical pipeline and state share a run',
     () {

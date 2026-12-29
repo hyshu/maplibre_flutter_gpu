@@ -13,6 +13,7 @@
 #include <mln/style/conversion/stringify.hpp>
 #include <mln/style/filter.hpp>
 #include <mln/style/layer.hpp>
+#include <mln/style/projection.hpp>
 #include <mln/style/source.hpp>
 #include <mln/style/sources/geojson_source.hpp>
 #include <mln/style/style.hpp>
@@ -355,6 +356,18 @@ MAPLIBRE_API const char *maplibre_style_get_source_attributions(void) {
     return readStyleValue("get source attributions", [] {
         const auto &map = static_cast<const mln::Map &>(*g_map);
         return sourceAttributionsJSON(map.getStyle(), styleSession().geoJSONAttributions);
+    });
+}
+
+MAPLIBRE_API int maplibre_style_set_projection(const char *name) {
+    return runStyleOperation("set projection", [&] {
+        if (!name) throw std::invalid_argument("projection name is null");
+        const auto type = mln::projectionTypeFromName(name);
+        if (!type) throw std::invalid_argument("unknown projection");
+        auto projection = std::make_unique<mln::style::Projection>();
+        projection->setType(mln::ProjectionDefinition(*type));
+        g_map->getStyle().setProjection(std::move(projection));
+        return true;
     });
 }
 

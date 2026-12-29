@@ -325,6 +325,7 @@ Widget _buildPointText(
     haloBlur: scale.haloBlur,
     inkMargin: maxFontSize * 0.2,
     pixelAligned: pixelAligned,
+    baseline: data.textBaseline == null ? null : data.textBaseline! * fontSize,
   );
 }
 

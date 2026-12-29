@@ -12,6 +12,7 @@ void main() {
       'example/pubspec.yaml',
       'examples/gpu_map_scene/pubspec.yaml',
       'examples/map_clusters/pubspec.yaml',
+      'examples/map_globe/pubspec.yaml',
       'examples/map_layers/pubspec.yaml',
       'examples/map_style_controls/pubspec.yaml',
       'examples/tv_map_explorer/pubspec.yaml',
@@ -47,6 +48,7 @@ void main() {
       'example/pubspec.yaml',
       'examples/gpu_map_scene/pubspec.yaml',
       'examples/map_clusters/pubspec.yaml',
+      'examples/map_globe/pubspec.yaml',
       'examples/map_layers/pubspec.yaml',
       'examples/map_style_controls/pubspec.yaml',
       'examples/tv_map_explorer/pubspec.yaml',
@@ -111,7 +113,9 @@ void main() {
     expect(pubignore, isNot(contains('/android/src/main/jniLibs/')));
     expect(
       pubignore,
-      isNot(contains('/darwin/maplibre_flutter_gpu/Frameworks/')),
+      contains(
+        '/darwin/maplibre_flutter_gpu/Frameworks/MapLibreBridge.xcframework/',
+      ),
     );
     expect(pubignore, contains('/linux/'));
     expect(pubignore, contains('/windows/'));

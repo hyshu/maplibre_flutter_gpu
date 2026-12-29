@@ -36,6 +36,9 @@ class const SymbolTextBlock({
   /// Whether the leaf paints without scaling or rotation, so its raster can
   /// land on whole device pixels.
   required final bool pixelAligned,
+
+  /// Alphabetic baseline relative to the box center in shaped pixels.
+  final double? baseline,
 }) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
@@ -50,6 +53,7 @@ class const SymbolTextBlock({
         haloBlur: haloBlur,
         inkMargin: inkMargin,
         pixelAligned: pixelAligned,
+        baseline: baseline,
         settings: SymbolTextSettings.of(context),
       );
 
@@ -65,6 +69,7 @@ class const SymbolTextBlock({
     ..haloBlur = haloBlur
     ..inkMargin = inkMargin
     ..pixelAligned = pixelAligned
+    ..baseline = baseline
     ..align = align
     ..maxLines = maxLines
     ..width = width
@@ -89,6 +94,7 @@ class RenderSymbolTextBlock({
   required var double _haloBlur,
   required var double _inkMargin,
   required var bool _pixelAligned,
+  required var double? _baseline,
   required var SymbolTextSettings _settings,
 }) extends RenderBox with RelayoutWhenSystemFontsChangeMixin {
   _GlyphPainter? _fill;
@@ -158,6 +164,12 @@ class RenderSymbolTextBlock({
   set pixelAligned(bool value) {
     if (_pixelAligned == value) return;
     _pixelAligned = value;
+    markNeedsPaint();
+  }
+
+  set baseline(double? value) {
+    if (_baseline == value) return;
+    _baseline = value;
     markNeedsPaint();
   }
 
@@ -274,10 +286,20 @@ class RenderSymbolTextBlock({
   bool hitTestSelf(Offset position) => true;
 
   /// The paragraph origin inside the leaf.
-  Offset get _paragraphOrigin => Offset(
-    (_width - _fill!.painter.width) * _alignmentFactor(_align, _direction),
-    0,
-  );
+  Offset get _paragraphOrigin {
+    final painter = _fill!.painter;
+    final baseline = _baseline;
+    final y = baseline == null
+        ? 0.0
+        : painter.height / 2 +
+              baseline -
+              painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+
+    return Offset(
+      (_width - painter.width) * _alignmentFactor(_align, _direction),
+      y,
+    );
+  }
 
   /// Texels of padding around the rasterized paragraph for its halo and ink
   /// that extends past the paragraph box.

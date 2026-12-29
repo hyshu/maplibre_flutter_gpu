@@ -75,8 +75,12 @@ void main() {
     float t = mod(a_decimals_ed.x, 2.0);
     vec2 decimals = unpack_float(floor(a_decimals_ed.x / 2.0)) / 128.0;
 
+#ifdef MLN_GLOBE
+    gl_Position = globe_extrusion(a_pos + decimals, t > 0.0 ? height : base, drawable.matrix);
+#else
     gl_Position =
         drawable.matrix * vec4(a_pos + decimals, t > 0.0 ? height : base, 1.0);
+#endif
 
     // Relative luminance of the surface color
     float colorvalue = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;

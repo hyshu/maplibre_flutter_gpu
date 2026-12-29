@@ -56,6 +56,10 @@ static void aliasingAndPublication() {
     data.renderTarget = CommandRenderTarget{17, 128, 128};
     data.cameraDistance = 1024.5f;
     data.depthRange = CommandDepthRange{0.75f, 0.75f, 0.625f};
+    std::array<uint8_t, sizeof(CommandProjection)> projection{};
+    projection.back() = 91;
+    data.projectionUBO = projection;
+    data.colorRamp = CommandTexture{.width = 512, .height = 1, .id = 62, .channels = 4};
     CommandFillExtrusionFeatures features;
     features.metadataId = uint64_t{1} << 40;
     data.fillExtrusionFeatures = features;
@@ -71,6 +75,9 @@ static void aliasingAndPublication() {
     const CommandPayloadView retained(frame.payload, original);
     assert(command.payloadOffset != original.payloadOffset);
     assert(cloned.valid() && retained.valid());
+    assert((command.flags & DrawCommandFlags::Globe) != 0);
+    assert(cloned.get().projectionUBO.size() == sizeof(CommandProjection));
+    assert(cloned.get().projectionUBO.back() == 91 && retained.get().projectionUBO.back() == 91);
     assert(cloned.get().drawableUBO[4] == 5 && cloned.get().propsUBO[2] == 8);
     assert(cloned.get().tilePropsUBO[6] == 15);
     assert(cloned.get().texture->data == pixels.data());
@@ -78,6 +85,7 @@ static void aliasingAndPublication() {
     assert(cloned.get().stencil->reference == 8 && retained.get().stencil->reference == 4);
     assert(cloned.get().renderTarget->id == 17);
     assert(cloned.get().cameraDistance == 1024.5f);
+    assert(cloned.get().colorRamp->width == 512 && retained.get().colorRamp->id == 62);
     assert(cloned.get().depthRange == data.depthRange);
     assert(cloned.get().fillExtrusionFeatures->metadataId == uint64_t{1} << 40);
 

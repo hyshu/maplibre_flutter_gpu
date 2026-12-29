@@ -23,6 +23,34 @@ void main() {
           sections: sections,
         );
         final reader = command.reader;
+        expect(reader.projectionOffset, command.projectionOffset);
+        if (reader.projectionOffset >= 0) {
+          expect(reader.projectionOffset % 4, 0);
+          expect(
+            reader.projectionOffset + CommandProjectionAbi.size,
+            lessThanOrEqualTo(command.payload.length),
+          );
+        }
+        if (command.rampOffset >= 0) {
+          expect(command.rampOffset % 8, 0);
+          command.payloadData
+            ..setUint64(
+              command.rampOffset + CommandTextureAbi.data,
+              0x456789012,
+              .little,
+            )
+            ..setUint32(
+              command.rampOffset + CommandTextureAbi.width,
+              512,
+              .little,
+            )
+            ..setUint32(command.rampOffset + CommandTextureAbi.id, 17, .little);
+          expect(reader.rampAddress, 0x456789012);
+          expect(reader.rampWidth, 512);
+          expect(reader.rampId, 17);
+        } else {
+          expect(reader.rampAddress, 0);
+        }
         expect(reader.drawableOffset, 8);
         expect(reader.propsOffset, 16);
         expect(reader.tilePropsOffset, 20);

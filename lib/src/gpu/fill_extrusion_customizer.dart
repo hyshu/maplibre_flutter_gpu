@@ -36,14 +36,21 @@ final class FillExtrusionEntryCustomization {
 final class FillExtrusionCustomizer extends ChangeNotifier {
   /// Creates a customizer that draws materials with the map's [shaders].
   FillExtrusionCustomizer(gpu.ShaderLibrary shaders)
-    : _createPipeline = ((material, dataDriven, custom) =>
-          _createMaterialPipeline(shaders, material, dataDriven, custom)),
-      _createMeshPipeline = ((material, dataDriven, custom, depth) =>
+    : _createPipeline = ((material, dataDriven, custom, globe) =>
           _createMaterialPipeline(
             shaders,
             material,
             dataDriven,
             custom,
+            globe,
+          )),
+      _createMeshPipeline = ((material, dataDriven, custom, depth, globe) =>
+          _createMaterialPipeline(
+            shaders,
+            material,
+            dataDriven,
+            custom,
+            globe,
             mesh: true,
             depth: depth,
           )),
@@ -66,9 +73,15 @@ final class FillExtrusionCustomizer extends ChangeNotifier {
   /// tile again.
   static const retainedFrames = 1800;
 
-  final ResolvedPipeline? Function(FillExtrusionMaterial, bool, bool)
+  final ResolvedPipeline? Function(FillExtrusionMaterial, bool, bool, bool)
   _createPipeline;
-  final ResolvedPipeline? Function(FillExtrusionMaterial?, bool, bool, bool)?
+  final ResolvedPipeline? Function(
+    FillExtrusionMaterial?,
+    bool,
+    bool,
+    bool,
+    bool,
+  )?
   _createMeshPipeline;
   final GpuBufferEntry Function(Uint8List) _uploadBuffer;
   FillExtrusionRendererBuilder? _builder;
@@ -284,6 +297,7 @@ final class FillExtrusionCustomizer extends ChangeNotifier {
       tile,
       _createMeshPipeline,
       _uploadBuffer,
+      globe: entry.globe,
     );
     final mesh = meshResources == null ? null : tile.mesh;
     tile.updateVisibility(layer, _uploadBuffer, mesh: mesh);
@@ -302,7 +316,12 @@ final class FillExtrusionCustomizer extends ChangeNotifier {
       );
     final material =
         meshResources?.material ??
-        layer.materialResources(tile, _createPipeline, _uploadBuffer);
+        layer.materialResources(
+          tile,
+          _createPipeline,
+          _uploadBuffer,
+          globe: entry.globe,
+        );
     entry
       ..customPipeline = material?.pipeline
       ..customDepthPipeline = meshResources?.depthPipeline
@@ -611,18 +630,20 @@ final class _FillExtrusionLayerState {
   /// usable material.
   _MaterialResources? materialResources(
     _FillExtrusionTileState tile,
-    ResolvedPipeline? Function(FillExtrusionMaterial, bool, bool)
+    ResolvedPipeline? Function(FillExtrusionMaterial, bool, bool, bool)
     createPipeline,
-    GpuBufferEntry Function(Uint8List) uploadBuffer,
-  ) {
+    GpuBufferEntry Function(Uint8List) uploadBuffer, {
+    required bool globe,
+  }) {
     final material = _material;
     if (material == null) return null;
     final dataDriven = tile.tile.isDataDriven;
     final customCount = material.customAttributeCount.clamp(0, 8);
-    final variant = (dataDriven ? 1 : 0) | (customCount > 0 ? 2 : 0);
+    final variant =
+        (dataDriven ? 1 : 0) | (customCount > 0 ? 2 : 0) | (globe ? 8 : 0);
     final pipeline = _pipelines.putIfAbsent(
       variant,
-      () => createPipeline(material, dataDriven, customCount > 0),
+      () => createPipeline(material, dataDriven, customCount > 0, globe),
     );
     if (pipeline == null) return null;
 
@@ -636,22 +657,24 @@ final class _FillExtrusionLayerState {
 
   _MeshResources? meshResources(
     _FillExtrusionTileState tile,
-    ResolvedPipeline? Function(FillExtrusionMaterial?, bool, bool, bool)?
+    ResolvedPipeline? Function(FillExtrusionMaterial?, bool, bool, bool, bool)?
     createPipeline,
-    GpuBufferEntry Function(Uint8List) uploadBuffer,
-  ) {
+    GpuBufferEntry Function(Uint8List) uploadBuffer, {
+    required bool globe,
+  }) {
     if (tile.mesh == null || createPipeline == null) return null;
     final material = _material;
     final dataDriven = tile.tile.isDataDriven;
     final customCount = material?.customAttributeCount.clamp(0, 8) ?? 0;
-    final variant = (dataDriven ? 1 : 0) | (customCount > 0 ? 2 : 0);
+    final variant =
+        (dataDriven ? 1 : 0) | (customCount > 0 ? 2 : 0) | (globe ? 8 : 0);
     final color = _meshPipelines.putIfAbsent(
       variant,
-      () => createPipeline(material, dataDriven, customCount > 0, false),
+      () => createPipeline(material, dataDriven, customCount > 0, false, globe),
     );
     final depth = _meshPipelines.putIfAbsent(
-      (dataDriven ? 1 : 0) | 4,
-      () => createPipeline(null, dataDriven, false, true),
+      (dataDriven ? 1 : 0) | 4 | (globe ? 8 : 0),
+      () => createPipeline(null, dataDriven, false, true, globe),
     );
     if (color == null || depth == null) return null;
 
@@ -939,12 +962,13 @@ ResolvedPipeline? _createMaterialPipeline(
   gpu.ShaderLibrary shaders,
   FillExtrusionMaterial? material,
   bool dataDriven,
-  bool custom, {
+  bool custom,
+  bool globe, {
   bool mesh = false,
   bool depth = false,
 }) {
   final name =
-      'FillExtrusion${mesh ? 'Mesh' : 'Material'}${dataDriven ? 'DD' : ''}'
+      '${globe ? 'Globe' : ''}FillExtrusion${mesh ? 'Mesh' : 'Material'}${dataDriven ? 'DD' : ''}'
       '${custom ? 'Custom' : ''}Vertex';
   try {
     final vertex = shaders[name];
@@ -1023,6 +1047,7 @@ ResolvedPipeline? _createMaterialPipeline(
         vertexLayout: gpu.VertexLayout(buffers: buffers),
       ),
       vertexDrawable: vertex.getUniformSlot('FillExtrusionDrawableUBO'),
+      vertexProjection: globe ? vertex.getUniformSlot('ProjectionUBO') : null,
       vertexProps: vertex.getUniformSlot('FillExtrusionPropsUBO'),
       fillExtrusionMaterial: material,
       fillExtrusionMesh: mesh,

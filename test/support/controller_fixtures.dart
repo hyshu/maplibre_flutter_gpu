@@ -33,6 +33,12 @@ class FakeControllerBridge implements MaplibreBridge {
   void Function(String operation)? onStyleNativeCall;
 
   @override
+  void setStyleProjection(String name) {
+    onStyleNativeCall?.call('projection $name');
+    isGlobeRendering = name != 'mercator';
+  }
+
+  @override
   void setStyle(String value) {
     onStyleNativeCall?.call('style');
     callCount++;
@@ -362,6 +368,16 @@ class FakeControllerBridge implements MaplibreBridge {
 
     return Offset.zero;
   }
+
+  @override
+  bool isGlobeRendering = false;
+  bool occluded = false;
+
+  @override
+  bool isLocationOccluded(double latitude, double longitude) => occluded;
+
+  @override
+  void dragBy(Offset delta, Offset position) => moveBy(delta.dx, delta.dy);
 
   @override
   var logicalWidth = 800;

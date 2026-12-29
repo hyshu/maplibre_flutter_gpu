@@ -23,7 +23,13 @@ in float v_lineprogress;
 in float v_gamma_scale;
 in float v_dpr;
 
+#ifdef MLN_GLOBE
+in float v_globe_tile_x;
+#endif
 void main() {
+#ifdef MLN_GLOBE
+    if (v_globe_tile_x < 0.0 || v_globe_tile_x >= 8192.0) discard;
+#endif
     float dist = length(v_normal) * v_width2.s;
 
     float blur2 = (u_blur + 1.0 / v_dpr) * v_gamma_scale;

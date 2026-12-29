@@ -315,7 +315,7 @@ class MapGestureCoordinator({
     if (details.pointerCount == 1 && delta != Offset.zero) {
       _singlePointerPanActive = true;
     }
-    bridge.moveBy(delta.dx, delta.dy);
+    bridge.dragBy(delta, details.localFocalPoint);
     _scheduleGestureRender();
   }
 

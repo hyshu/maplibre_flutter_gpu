@@ -31,7 +31,17 @@ in vec2 v_tex_b;
 in float v_gamma_scale;
 in float v_dpr;
 
+#ifdef MLN_GLOBE
+in float v_globe_tile_x;
+#endif
+#ifdef MLN_LINE_GRADIENT
+uniform sampler2D u_color_ramp;
+in float v_lineprogress;
+#endif
 void main() {
+#ifdef MLN_GLOBE
+    if (v_globe_tile_x < 0.0 || v_globe_tile_x >= 8192.0) discard;
+#endif
     float dist = length(v_normal) * v_width2.s;
 
     float blur2 = (u_blur + 1.0 / v_dpr) * v_gamma_scale;
@@ -43,5 +53,10 @@ void main() {
     float sdfdist = mix(sdfdist_a, sdfdist_b, u_mix);
     alpha *= smoothstep(0.5 - u_sdfgamma / floorwidth, 0.5 + u_sdfgamma / floorwidth, sdfdist);
 
+#ifdef MLN_LINE_GRADIENT
+    vec4 ramp = texture(u_color_ramp, vec2(clamp(v_lineprogress, 0.0, 1.0), 0.5));
+    frag_color = ramp * (alpha * u_opacity);
+#else
     frag_color = u_color * (alpha * u_opacity);
+#endif
 }

@@ -54,6 +54,10 @@
     X(maplibre_get_camera_pitch) \
     X(maplibre_get_visible_region) \
     X(maplibre_get_meters_per_pixel_at_latitude) \
+    X(maplibre_drag_by) \
+    X(maplibre_set_globe_free_bearing) \
+    X(maplibre_is_globe_rendering) \
+    X(maplibre_is_location_occluded) \
     X(maplibre_move_by) \
     X(maplibre_scale_by) \
     X(maplibre_rotate_by) \
@@ -104,6 +108,7 @@
     X(maplibre_style_get_layer_ids) \
     X(maplibre_style_get_source_ids) \
     X(maplibre_style_get_source_attributions) \
+    X(maplibre_style_set_projection) \
     X(maplibre_style_set_layer_visibility) \
     X(maplibre_style_get_layer_visibility) \
     X(maplibre_style_set_filter) \

@@ -161,8 +161,19 @@ def header(kind: str, stem: str) -> str:
     )
 
 
+def planar_source(file: str) -> str:
+    """Batched tiles only carry affine drawable matrices."""
+    source = (SHADERS / file).read_text()
+    return re.sub(
+        r"#ifdef MLN_(?:GLOBE|LINE_GRADIENT)\n.*?(?:#else\n(.*?))?#endif\n",
+        lambda match: match.group(1) or "",
+        source,
+        flags=re.DOTALL,
+    )
+
+
 def vertex(stem: str) -> str:
-    source = (SHADERS / f"{stem}.vert").read_text()
+    source = planar_source(f"{stem}.vert")
     drawable = next(m.group(2) for m in BLOCK.finditer(source) if m.group(1) == "0")
     source = batch_block(source, drawable, "drawables", "tile_slot")
     source = source.replace(
@@ -182,7 +193,7 @@ def vertex(stem: str) -> str:
 
 
 def fragment(stem: str) -> str:
-    source = (SHADERS / f"{stem}.frag").read_text()
+    source = planar_source(f"{stem}.frag")
     tile_props = [m.group(2) for m in BLOCK.finditer(source) if m.group(2).endswith("TilePropsUBO")]
     for block in tile_props:
         source = batch_block(source, block, "tile_props", "tile_slot")

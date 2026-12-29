@@ -184,6 +184,8 @@ List<RenderPassPlan> planRenderPasses(
           es[end].stencilMode != StencilModeType.clear &&
           es[end].shader != ShaderType.fillExtrusion &&
           identical(es[end].pipelineIdentity, pipeline) &&
+          (es[end].flags & DrawCommandFlags.globe) ==
+              (first.flags & DrawCommandFlags.globe) &&
           drawCommandUsesDepth(es[end].flags) == depthTest &&
           drawCommandWritesDepth(es[end].flags) == depthWrite &&
           es[end].stencilMode == stencilMode) {
@@ -206,7 +208,10 @@ List<RenderPassPlan> planRenderPasses(
         depthTest: depthTest,
         depthWrite: depthWrite,
         stencilMode: stencilMode,
-        cullBackFaces: false,
+        cullBackFaces:
+            first.shader == ShaderType.globeDepth ||
+            (first.shader == ShaderType.clippingMask &&
+                (first.flags & DrawCommandFlags.globe) != 0),
         setPrimitive: first.shader == ShaderType.fillOutline,
         needsDepthPrepass: false,
       );

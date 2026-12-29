@@ -1,6 +1,9 @@
 // MapLibre Fill vertex shader with independently data-driven color/opacity.
 // Dart expands the packed short2 position before the paint ranges.
 #version 460 core
+#ifdef MLN_GLOBE
+#include "globe.glsl"
+#endif
 
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in vec4 a_color_range;
@@ -54,5 +57,9 @@ void main() {
         ? mix(a_opacity_range.x, a_opacity_range.y, drawable.opacity_t)
         : props.opacity;
 
+#ifdef MLN_GLOBE
+    gl_Position = globe_tile(a_pos, drawable.matrix);
+#else
     gl_Position = drawable.matrix * vec4(a_pos, 0.0, 1.0);
+#endif
 }

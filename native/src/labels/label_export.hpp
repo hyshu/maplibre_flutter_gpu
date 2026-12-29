@@ -13,6 +13,10 @@ constexpr uint32_t kTextPlaced = 1u << 0;
 constexpr uint32_t kIconPlaced = 1u << 1;
 constexpr uint32_t kTextAlongLine = 1u << 2;
 constexpr uint32_t kIconAlongLine = 1u << 3;
+// Screen-space offsets are relative to the viewport origin.
+constexpr uint32_t kScreenSpace = 1u << 4;
+// Single-line font faces use a baseline 10 units below the center of a 24-unit em.
+constexpr uint32_t kFontFaceBaseline = 1u << 5;
 
 constexpr uint32_t kVertical = 1u << 0;
 constexpr uint32_t kIconSDF = 1u << 1;

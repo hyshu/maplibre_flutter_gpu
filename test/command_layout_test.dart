@@ -13,6 +13,10 @@ const _allShaders = [
   ShaderType.circle,
   ShaderType.raster,
   ShaderType.clippingMask,
+  ShaderType.globeDepth,
+  ShaderType.sky,
+  ShaderType.atmosphere,
+  ShaderType.colorRelief,
   ShaderType.line,
   ShaderType.lineSDF,
   ShaderType.lineGradient,
@@ -39,6 +43,19 @@ void main() {
       expect(gpuVertexStride(ShaderType.background, 0), 8);
       expect(stride(ShaderType.fillOutline), 4);
       expect(stride(ShaderType.clippingMask), 4);
+      for (final shader in [
+        ShaderType.globeDepth,
+        ShaderType.sky,
+        ShaderType.atmosphere,
+      ]) {
+        expect(stride(shader), 4);
+        expect(gpuVertexStride(shader, 0), 8);
+      }
+      expect(stride(ShaderType.colorRelief), 8);
+      expect(
+        gpuVertexStride(ShaderType.colorRelief, DrawCommandFlags.globe),
+        16,
+      );
     });
 
     test('widens for the data-driven layouts', () {
@@ -138,6 +155,7 @@ void main() {
         ShaderType.linePattern,
         ShaderType.lineGradient,
         ShaderType.raster,
+        ShaderType.colorRelief,
         ShaderType.backgroundPattern,
       ]) {
         expect(
@@ -155,6 +173,7 @@ void main() {
 
     test('only raster and pattern quads need texture bytes to exist', () {
       expect(shaderRequiresTextureData(ShaderType.raster), isTrue);
+      expect(shaderRequiresTextureData(ShaderType.colorRelief), isTrue);
       expect(shaderRequiresTextureData(ShaderType.backgroundPattern), isTrue);
       expect(shaderRequiresTextureData(ShaderType.lineSDF), isFalse);
       expect(shaderRequiresTextureData(ShaderType.lineGradient), isFalse);

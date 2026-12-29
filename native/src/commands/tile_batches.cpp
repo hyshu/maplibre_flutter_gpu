@@ -88,7 +88,9 @@ bool batchCompatible(const DrawCommand& first,
 // A command joins a batch only while its tile mask is the sole clipping it needs.
 bool batchableCommand(const DrawCommand& command, const DrawCommandPayload& payload) {
     if (!batchableShader(command.shaderType)) return false;
-    if ((command.flags & (DrawCommandFlags::CrossTileMerged | kTileBatchedFlag)) != 0) return false;
+    if ((command.flags & (DrawCommandFlags::CrossTileMerged | DrawCommandFlags::ColorRamp | kTileBatchedFlag)) != 0) {
+        return false;
+    }
     if (!command.vertexData || !command.indexData || command.vertexCount == 0 || command.indexCount == 0) {
         return false;
     }

@@ -5,7 +5,13 @@ description: Prepare and publish releases of the maplibre_flutter_gpu Dart and F
 
 # Release MapLibre Flutter GPU
 
-Prepare one stable package version from the protected `main` branch. Preserve
+Set the shell variable `base` to `main` for stable `major.minor.patch` releases
+or `feat/globe` for `0.5.0-dev.N` with a positive integer N and no leading zeros.
+Replace `<base>` with that branch throughout. Use only artifact runs from the
+same branch. Mark any Globe GitHub Release as a prerelease with `--prerelease`.
+The initial Globe artifact build runs on 0.4.1 before the first dev bump.
+
+Preserve
 the relationship between reviewed source, native artifacts, pub.dev contents,
 and the version tag.
 
@@ -13,8 +19,8 @@ and the version tag.
 
 - Preserve unrelated worktree changes. Stop when their ownership or release
   scope is unclear.
-- Never publish from a feature branch, pull request ref, dirty tree, or commit
-  other than the reviewed commit merged into `main`.
+- Publish only from a clean checkout of the reviewed merge commit on the
+  selected protected release branch.
 - Present the proposed CHANGELOG entry and its diff to the user. Do not stage,
   commit, push, or create a pull request until the user explicitly approves it.
   Present it again after every CHANGELOG revision.
@@ -39,7 +45,7 @@ and the version tag.
 
 ## Monitor CI and retry failed jobs
 
-- Apply this policy to Release artifacts, release pull request checks, main CI,
+- Apply this policy to Release artifacts, release pull request checks, release branch CI,
   and Release preparation.
 - Inspect the current state when monitoring starts, then check unfinished runs
   every 30 minutes. Use the same interval for reruns and scheduled follow-up
@@ -66,7 +72,7 @@ and the version tag.
 
    ```sh
    gh repo view --json nameWithOwner --jq .nameWithOwner
-   git fetch origin main --tags
+   git fetch origin "$base" --tags
    git status --short --branch
    ```
 
@@ -74,26 +80,27 @@ and the version tag.
    existing changes are already confirmed release work.
 
 2. Read the current version from `pubspec.yaml`. Validate the requested target
-   as a stable `major.minor.patch` version greater than the current version.
+   against the selected channel and require a higher SemVer version.
 
 3. Require the annotated tag `v<current-version>` to exist locally and on the
    remote. Require it to resolve to the published release commit. Confirm the
    target version is absent from both Git tags and the pub.dev package API.
 
-4. Use `v<current-version>..origin/main` as the release-note baseline. Inspect
+4. Use `v<current-version>..origin/<base>` as the release-note baseline. Inspect
    commits, pull requests, and diffs. Describe user-visible behavior rather than
    copying commit titles.
 
 5. Check whether the existing native artifacts can be reused. Run
-   `tool/ci/verify_release_artifact_source.sh <artifact-source-sha> origin/main`
+   `tool/ci/verify_release_artifact_source.sh <artifact-source-sha> origin/<base>`
    against the successful Release artifacts run's source. Use the same check
    before preparing the pull request and after merging it.
 
    The verifier permits package documentation, Dart widgets under
    `lib/src/widgets/`, tests, Dart and Markdown files in examples and E2E,
    this Skill, and the source verifier and its regression tests. Pubspecs,
-   the Android HTTP User-Agent, the Darwin podspec, and the package's path
-   dependency in example lockfiles may change only their package version.
+   the Android HTTP User-Agent, the Darwin podspec, and local package entries
+   in lockfiles may change only their package version. The Globe example
+   also locks the landmarks example to the same version.
    Each changed version field must match its commit's root pubspec. Other
    dependency, behavior, and build setting changes in those files are rejected.
 
@@ -109,13 +116,13 @@ and the version tag.
 
 Skip this section when the existing desktop assets remain compatible.
 
-1. Run Release artifacts on the exact protected `origin/main` commit before
+1. Run Release artifacts on the exact protected `origin/<base>` commit before
    preparing the release pull request. First list existing Release artifacts
    runs for that SHA and reuse or wait for an existing run instead of
    dispatching a duplicate.
 
    ```sh
-   gh workflow run release-artifacts.yml --ref main
+   gh workflow run release-artifacts.yml --ref "$base"
    ```
 
 2. Require the workflow and every native build job to succeed. Require these
@@ -140,7 +147,7 @@ Skip this section when the existing desktop assets remain compatible.
 
 ## Prepare the release pull request
 
-1. Create or reuse `chore/release-<target-version>` from current `origin/main`.
+1. Create or reuse `chore/release-<target-version>` from current `origin/<base>`.
 
 2. Update these version surfaces to the target version.
 
@@ -148,6 +155,7 @@ Skip this section when the existing desktop assets remain compatible.
    - `example/pubspec.yaml`
    - `examples/gpu_map_scene/pubspec.yaml`
    - `examples/map_clusters/pubspec.yaml`
+   - `examples/map_globe/pubspec.yaml`
    - `examples/map_layers/pubspec.yaml`
    - `examples/map_style_controls/pubspec.yaml`
    - `examples/tv_map_explorer/pubspec.yaml`
@@ -155,7 +163,7 @@ Skip this section when the existing desktop assets remain compatible.
    - The package version in the Android HTTP User-Agent
 
 3. Regenerate lockfiles with `flutter pub get`. Do not edit generated lockfiles
-   by hand. Regenerate the six example lockfiles and
+   by hand. Regenerate the seven example lockfiles and
    `e2e/visual/gpu_app/pubspec.lock`, whose path dependency records the package
    version.
 
@@ -200,7 +208,7 @@ Continue only after CHANGELOG approval.
 3. Run `./tool/ci/quality.sh` from the clean commit. Fix failures before pushing.
    Ask for CHANGELOG approval again if a fix changes release notes.
 
-4. Push the `chore/` branch and create a pull request against `main`. Include
+4. Push the `chore/` branch and create a pull request against `<base>`. Include
    the version bump, release notes, version-surface fixes, Skill, and validation
    results in the pull request summary. When desktop artifacts changed, also
    include the Release artifacts run ID, source SHA, verified checksums,
@@ -209,9 +217,9 @@ Continue only after CHANGELOG approval.
 5. Wait for every required PR check. Require `Publish readiness` to complete its
    native-artifact-backed pub dry-run. Do not merge without user authorization.
 
-## Finalize artifacts from merged main
+## Finalize artifacts from the merged release branch
 
-1. Fetch `origin/main` after merge and resolve its exact commit. This may be a
+1. Fetch `origin/<base>` after merge and resolve its exact commit. This may be a
    squash merge commit, so never substitute the pull request head SHA.
 
 2. Select the successful Release artifacts run containing all seven standard
@@ -239,7 +247,7 @@ Continue only after CHANGELOG approval.
    preparation twice.
 
    ```sh
-   gh workflow run release-prepare.yml --ref main \
+   gh workflow run release-prepare.yml --ref "$base" \
      -f artifact_run_id="$CI_RUN_ID"
    ```
 
@@ -265,7 +273,7 @@ Continue only after CHANGELOG approval.
 
 ## Publish and tag
 
-1. Present the target version, merge SHA, main CI run, release preparation run,
+1. Present the target version, merge SHA, release branch CI run, release preparation run,
    manifest, checksum result, and final dry-run result. Stop for explicit
    publication approval.
 

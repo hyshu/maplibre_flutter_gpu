@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <limits>
 
 #include <mln/util/constants.hpp>
 #include <mln/util/projection.hpp>
@@ -96,6 +97,10 @@ bool bridge_projectPublishedWrappedCoordinates(
             longitudes[index] +
                 static_cast<double>(tileWraps[index]) *
                     mln::util::DEGREES_MAX};
+        if (g_snapshotTransform->isLocationOccluded(coordinate)) {
+            outX[index] = outY[index] = std::numeric_limits<float>::quiet_NaN();
+            continue;
+        }
         const auto screen =
             g_snapshotTransform->latLngToScreenCoordinate(coordinate);
         outX[index] = static_cast<float>(screen.x);
@@ -168,6 +173,31 @@ bool bridge_getPublishedVisibleRegion(
 }
 
 extern "C" {
+
+MAPLIBRE_API int maplibre_is_globe_rendering(void) {
+#if MLN_RENDER_BACKEND_COMMAND_EXPORT
+    {
+        std::lock_guard<std::mutex> lock(g_asyncFrame.mutex);
+        if ((g_asyncFrame.ready || g_asyncFrame.acquired) && g_snapshotTransform) {
+            return g_snapshotTransform->isGlobeRendering();
+        }
+    }
+#endif
+    return runCameraOperation("globe projection query", [] { return g_map->isGlobeRendering(); });
+}
+
+MAPLIBRE_API int maplibre_is_location_occluded(double latitude, double longitude) {
+    const mln::LatLng point{latitude, longitude};
+#if MLN_RENDER_BACKEND_COMMAND_EXPORT
+    {
+        std::lock_guard<std::mutex> lock(g_asyncFrame.mutex);
+        if ((g_asyncFrame.ready || g_asyncFrame.acquired) && g_snapshotTransform) {
+            return g_snapshotTransform->isLocationOccluded(point);
+        }
+    }
+#endif
+    return runCameraOperation("horizon query", [&] { return g_map->isLocationOccluded(point); });
+}
 
 MAPLIBRE_API int maplibre_get_visible_region(
     double* out_south,
@@ -286,13 +316,17 @@ MAPLIBRE_API void maplibre_project_wrapped_coordinates(
         return;
     }
     runCameraOperation("project wrapped coordinates", [&] {
-        const auto state = g_map->getTransfromState();
+        const auto state = g_map->getTransformState();
         for (int index = 0; index < count; ++index) {
             const mln::LatLng coordinate{
                 latitudes[index],
                 longitudes[index] +
                     static_cast<double>(tile_wraps[index]) *
                         mln::util::DEGREES_MAX};
+            if (state.isLocationOccluded(coordinate)) {
+                out_x[index] = out_y[index] = std::numeric_limits<float>::quiet_NaN();
+                continue;
+            }
             const auto screen = state.latLngToScreenCoordinate(coordinate);
             out_x[index] = static_cast<float>(screen.x);
             out_y[index] = static_cast<float>(state.getSize().height - screen.y);

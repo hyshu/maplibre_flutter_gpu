@@ -52,6 +52,7 @@ void main() {
     expect(manifest['BackgroundPatternVertex'], {
       'type': 'vertex',
       'file': 'background_pattern.vert',
+      'globe': true,
     });
     expect(manifest['BackgroundPatternFragment'], {
       'type': 'fragment',

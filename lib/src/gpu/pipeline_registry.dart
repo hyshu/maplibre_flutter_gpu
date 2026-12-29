@@ -17,6 +17,9 @@ class const ResolvedPipeline({
   /// The drawable UBO. Every pipeline binds it in the vertex stage.
   required final gpu.UniformSlot vertexDrawable,
 
+  /// Globe transforms and horizon plane for this tile.
+  final gpu.UniformSlot? vertexProjection,
+
   /// The drawable UBO used by the `background-pattern` fragment shader.
   ///
   /// Dart writes the atlas dimensions into MapLibre's unused padding in place
@@ -115,6 +118,7 @@ PipelineSpec _lineSpec(
   String props = 'LineEvaluatedPropsUBO',
   String? tileProps,
   bool image = false,
+  bool colorRamp = false,
   bool vertexTileProps = false,
   bool mapGlobal = true,
   bool batch = false,
@@ -128,6 +132,7 @@ PipelineSpec _lineSpec(
   vertexTileProps: vertexTileProps,
   mapGlobal: mapGlobal,
   image: image,
+  colorRamp: colorRamp,
   batch: batch,
 );
 
@@ -559,6 +564,30 @@ final _lineFamilySpecs = <RenderPipelineKey, PipelineSpec>{
     tileProps: 'LineSDFTilePropsUBO',
     image: true,
   ),
+  .lineGradientSdf: _lineSpec(
+    'LineGradientSDFVertex',
+    'LineGradientSDFFragment',
+    'LineSDFDrawableUBO',
+    tileProps: 'LineSDFTilePropsUBO',
+    image: true,
+    colorRamp: true,
+  ),
+  .lineGradientSdfPacked: _lineSpec(
+    'LineGradientSDFPackedVertex',
+    'LineGradientSDFFragment',
+    'LineSDFDrawableUBO',
+    tileProps: 'LineSDFTilePropsUBO',
+    image: true,
+    colorRamp: true,
+  ),
+  .lineGradientSdfDataDriven: _lineSpec(
+    'LineGradientSDFDDVertex',
+    'LineGradientSDFDDFragment',
+    'LineSDFDrawableUBO',
+    tileProps: 'LineSDFTilePropsUBO',
+    image: true,
+    colorRamp: true,
+  ),
   .lineGradient: _lineSpec(
     'LineGradientVertex',
     'LineGradientFragment',
@@ -629,6 +658,33 @@ final _lineFamilySpecs = <RenderPipelineKey, PipelineSpec>{
     props: 'HeatmapEvaluatedPropsUBO',
     mapGlobal: false,
   ),
+  .colorRelief: _spec(
+    'ColorReliefVertex',
+    'ColorReliefFragment',
+    'ColorReliefDrawableUBO',
+    fragmentProps: 'ColorReliefEvaluatedPropsUBO',
+    tileProps: 'ColorReliefTilePropsUBO',
+    vertexTileProps: true,
+    image: true,
+    colorRamp: true,
+  ),
+  .globeDepth: _spec(
+    'GlobeDepthVertex',
+    'FillExtrusionDepthFragment',
+    'ProjectionUBO',
+  ),
+  .sky: _spec(
+    'SkyVertex',
+    'SkyFragment',
+    'SkyPropsUBO',
+    fragmentDrawable: true,
+  ),
+  .atmosphere: _spec(
+    'AtmosphereVertex',
+    'AtmosphereFragment',
+    'AtmospherePropsUBO',
+    fragmentDrawable: true,
+  ),
   .heatmapTexture: _spec(
     'HeatmapTextureVertex',
     'HeatmapTextureFragment',
@@ -696,6 +752,15 @@ class MapPipelineRegistry(final gpu.ShaderLibrary _shaderLibrary) {
         _specs[key] ?? (throw StateError('No pipeline spec for $key')),
       );
 
+  final _globe = <RenderPipelineKey, ResolvedPipeline>{};
+
+  /// Loads the globe variant lazily so planar maps keep their original shaders.
+  ResolvedPipeline forProjection(RenderPipelineKey key, bool globe) {
+    if (!globe) return this[key];
+
+    return _globe.putIfAbsent(key, () => _create(_specs[key]!, globe: true));
+  }
+
   /// Creates the fill extrusion pipelines before their first rendered frame.
   ///
   /// This avoids performing backend pipeline creation when an extrusion first
@@ -733,11 +798,11 @@ class MapPipelineRegistry(final gpu.ShaderLibrary _shaderLibrary) {
     return created;
   }
 
-  ResolvedPipeline _create(PipelineSpec spec) {
+  ResolvedPipeline _create(PipelineSpec spec, {bool globe = false}) {
     final stopwatch = GpuProfileCounters.enabled
         ? (Stopwatch()..start())
         : null;
-    final pipeline = _createUncounted(spec);
+    final pipeline = _createUncounted(spec, globe);
     if (stopwatch != null) {
       GpuProfileCounters.add(GpuProfileCounters.gpuPipelinesCreated);
       GpuProfileCounters.add(
@@ -749,14 +814,21 @@ class MapPipelineRegistry(final gpu.ShaderLibrary _shaderLibrary) {
     return pipeline;
   }
 
-  ResolvedPipeline _createUncounted(PipelineSpec spec) {
-    final vertex = _shader(spec.vertex);
-    final fragment = _shader(spec.fragment);
+  ResolvedPipeline _createUncounted(PipelineSpec spec, bool globe) {
+    final vertex = _shader(globe ? 'Globe${spec.vertex}' : spec.vertex);
+    final fragment = _shader(
+      globe &&
+              (spec.fragment.startsWith('Line') ||
+                  spec.fragment.startsWith('FillOutlineTriangulated'))
+          ? 'Globe${spec.fragment}'
+          : spec.fragment,
+    );
     final tileProps = spec.tileProps;
 
     return ResolvedPipeline(
       pipeline: gpu.gpuContext.createRenderPipeline(vertex, fragment),
       vertexDrawable: vertex.getUniformSlot(spec.drawable),
+      vertexProjection: globe ? vertex.getUniformSlot('ProjectionUBO') : null,
       fragmentDrawable: spec.fragmentDrawable
           ? fragment.getUniformSlot(spec.drawable)
           : null,

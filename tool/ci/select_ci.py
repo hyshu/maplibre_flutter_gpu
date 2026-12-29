@@ -58,7 +58,7 @@ VISUAL_JOBS = {
 BASE_JOBS = {"quality", "native-contracts"}
 CONSUMER_JOBS = {"consumer_android", "consumer_ios", "consumer_macos"}
 EXAMPLE_NAMES = {
-    "gpu_map_scene", "map_clusters", "map_layers", "map_style_controls", "tv_map_explorer",
+    "gpu_map_scene", "map_clusters", "map_globe", "map_layers", "map_style_controls", "tv_map_explorer",
 }
 SHARED_DART_PREFIXES = (
     "lib/src/state/", "lib/src/controller/", "lib/src/geo/",

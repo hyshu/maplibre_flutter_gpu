@@ -60,7 +60,7 @@ final class const MapLibreGpuRenderContext({
 
   /// Map-space camera transform for the exact rendered frame.
   ///
-  /// This is `null` when the native renderer does not provide a map transform.
+  /// This is `null` during globe rendering and when no transform is available.
   /// [MapLibreGpuMapTransform.viewProjectionMatrix] transforms positions from
   /// [MapLibreGpuMapTransform.project] with heights expressed in meters.
   final MapLibreGpuMapTransform? mapTransform,

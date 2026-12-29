@@ -13,6 +13,7 @@ typedef _TextBlockKey = (
   double,
   double,
   bool,
+  double?,
 );
 
 // Cached widgets resolve inherited text settings separately where mounted.
@@ -54,6 +55,7 @@ SymbolTextBlock _textBlock({
   required double haloBlur,
   required double inkMargin,
   required bool pixelAligned,
+  required double? baseline,
 }) {
   final key = (
     span,
@@ -66,6 +68,7 @@ SymbolTextBlock _textBlock({
     haloBlur,
     inkMargin,
     pixelAligned,
+    baseline,
   );
   final cached = _textBlockCache[key];
   if (cached != null) return cached;
@@ -80,6 +83,7 @@ SymbolTextBlock _textBlock({
     haloBlur: haloBlur,
     inkMargin: inkMargin,
     pixelAligned: pixelAligned,
+    baseline: baseline,
   );
 
   return _textBlockCache.put(key, widget);

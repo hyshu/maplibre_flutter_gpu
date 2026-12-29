@@ -48,6 +48,10 @@ int assignUniformRanges(DrawEntry entry, int cursor, int alignment) {
     entry.tilePropsUniformLength = tilePropsBytes;
     next = entry.tilePropsUniformOffset + tilePropsBytes;
   }
+  if (entry.globe) {
+    entry.projectionUniformOffset = alignUniformOffset(next, alignment);
+    next = entry.projectionUniformOffset + CommandProjectionAbi.size;
+  }
   if (members > 1) {
     entry.batchUniformOffset = alignUniformOffset(next, alignment);
     entry.batchUniformLength = RendererUboAbi.tileBatchBytes;

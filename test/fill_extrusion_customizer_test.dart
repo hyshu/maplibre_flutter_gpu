@@ -7,6 +7,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maplibre_flutter_gpu/src/fill_extrusion/fill_extrusion_geometry.dart';
 import 'package:maplibre_flutter_gpu/src/fill_extrusion/fill_extrusion_renderer.dart';
+import 'package:maplibre_flutter_gpu/src/frame/draw_flags.dart';
 import 'package:maplibre_flutter_gpu/src/gpu/draw_entry.dart';
 import 'package:maplibre_flutter_gpu/src/gpu/fill_extrusion_customizer.dart';
 import 'package:maplibre_flutter_gpu/src/gpu/pipeline_registry.dart';
@@ -94,10 +95,12 @@ class _Renderer extends FillExtrusionRenderer {
 class _Resources {
   final uploads = <_Buffer>[];
   final pipelines = <_Pipeline>[];
+  final projectionModes = <bool>[];
   var rejectMeshDepthPipeline = false;
 
   late final customizer = FillExtrusionCustomizer.withResources(
-    createPipeline: (material, dataDriven, custom) {
+    createPipeline: (material, dataDriven, custom, globe) {
+      projectionModes.add(globe);
       final pipeline = _Pipeline(material);
       pipelines.add(pipeline);
 
@@ -109,7 +112,8 @@ class _Resources {
 
       return buffer;
     },
-    createMeshPipeline: (material, dataDriven, custom, depth) {
+    createMeshPipeline: (material, dataDriven, custom, depth, globe) {
+      projectionModes.add(globe);
       if (depth && rejectMeshDepthPipeline) return null;
       final pipeline = _Pipeline(material, fillExtrusionMesh: true);
       pipelines.add(pipeline);
@@ -340,6 +344,30 @@ void main() {
         expect(material.attributeTiles.single, same(tile));
         expect(frame.entry.materialVertexBuffer, isNotNull);
         expect(frame.entry.customVertexBuffer, isNotNull);
+      },
+    );
+  }
+
+  for (final mesh in [false, true]) {
+    test(
+      'projection changes refresh material and depth pipelines for mesh $mesh',
+      () {
+        renderer.material = _Material();
+        if (mesh) renderer.meshBuilder = _replacement;
+        customizer.updateBuilder((_) => renderer);
+        frame.apply(customizer);
+        final planar = frame.entry.customPipeline;
+        expect(planar, isNotNull);
+        frame.entry.flags |= DrawCommandFlags.globe;
+        frame.apply(customizer);
+        expect(frame.entry.customPipeline, isNot(same(planar)));
+        frame.entry.flags &= ~DrawCommandFlags.globe;
+        frame.apply(customizer);
+        expect(frame.entry.customPipeline, same(planar));
+        expect(
+          resources.projectionModes,
+          mesh ? [false, false, true, true] : [false, true],
+        );
       },
     );
   }

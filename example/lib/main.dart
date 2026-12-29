@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'globe_marker.dart';
 import 'landmarks.dart';
 
 const _landmarkMarkerSize = 46.0;
@@ -41,6 +42,8 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
   var _positions = const <_LandmarkPosition>[];
   var _zoom = 1.35;
   var _styleReady = false;
+  var _projection = MapProjection.globe;
+  var _switchingProjection = false;
 
   void _onMapCreated(MapLibreMapController controller) {
     _controller = controller;
@@ -48,24 +51,72 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
     _projectLandmarks();
   }
 
-  void _onStyleLoaded() {
-    if (!mounted) return;
+  Future<void> _onStyleLoaded() async {
+    final controller = _controller;
+    if (!mounted || controller == null) return;
+    await controller.setProjection(_projection);
+    if (!mounted || !identical(controller, _controller)) return;
     setState(() => _styleReady = true);
+  }
+
+  Future<void> _toggleProjection() async {
+    final controller = _controller;
+    if (controller == null || _switchingProjection) return;
+    final next = _projection == MapProjection.mercator
+        ? MapProjection.globe
+        : MapProjection.mercator;
+    setState(() => _switchingProjection = true);
+    try {
+      await controller.setProjection(next);
+      if (mounted && identical(controller, _controller)) {
+        setState(() => _projection = next);
+      }
+    } finally {
+      if (mounted) setState(() => _switchingProjection = false);
+    }
   }
 
   void _projectLandmarks() {
     final controller = _controller;
     if (controller == null || !mounted) return;
+    final frame = controller.frameState;
+    final zoom = controller.cameraPosition?.zoom ?? _zoom;
+    final globe = frame != null && frame.isGlobeRendering
+        ? GlobeMarkerLayout(frame.camera, frame.logicalSize)
+        : null;
+    final positions = <_LandmarkPosition>[];
+    for (final landmark in globe?.landmarksInPaintOrder ?? worldLandmarks) {
+      final offsets = controller.toScreenOffsets(
+        landmark.location,
+        padding: _landmarkViewportPadding,
+        includeOccluded: true,
+      );
+      for (final offset in offsets) {
+        if (globe == null) {
+          positions.add(_LandmarkPosition(landmark: landmark, offset: offset));
+          continue;
+        }
+        final behind = controller.isCoordinateOccluded(landmark.location);
+        final direction = globe.direction(
+          offset,
+          behind: behind,
+          size: _selectedLandmarkMarkerSize * landmarkMarkerScale(zoom),
+        );
+        if (direction == null) continue;
+        positions.add(
+          _LandmarkPosition(
+            landmark: landmark,
+            offset: offset,
+            onGlobe: true,
+            direction: direction,
+            behind: behind,
+          ),
+        );
+      }
+    }
     setState(() {
-      _zoom = controller.cameraPosition?.zoom ?? _zoom;
-      _positions = [
-        for (final landmark in worldLandmarks)
-          for (final offset in controller.toScreenOffsets(
-            landmark.location,
-            padding: _landmarkViewportPadding,
-          ))
-            _LandmarkPosition(landmark: landmark, offset: offset),
-      ];
+      _zoom = zoom;
+      _positions = positions;
     });
   }
 
@@ -160,9 +211,20 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
       ),
       actions: [
         IconButton(
+          tooltip: _projection == MapProjection.mercator
+              ? 'Switch to globe'
+              : 'Switch to Mercator',
+          onPressed: _styleReady && !_switchingProjection
+              ? () => unawaited(_toggleProjection())
+              : null,
+          icon: Icon(
+            _projection == MapProjection.mercator ? Icons.public : Icons.map,
+          ),
+        ),
+        IconButton(
           tooltip: _styleReady ? 'Open world landmark list' : 'Loading map',
           onPressed: _styleReady ? () => unawaited(_showLandmarkList()) : null,
-          icon: const Icon(Icons.public),
+          icon: const Icon(Icons.list),
         ),
         const SizedBox(width: 4),
       ],
@@ -170,6 +232,15 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
     body: LayoutBuilder(
       builder: (context, constraints) => Stack(
         children: [
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: IgnorePointer(
+                child: Stack(
+                  children: _markers(constraints.biggest, behind: true),
+                ),
+              ),
+            ),
+          ),
           Positioned.fill(
             child: MapLibreMap(
               styleString: MapLibreStyles.openfreemapLiberty,
@@ -182,18 +253,23 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
               onStyleLoadedCallback: _onStyleLoaded,
             ),
           ),
-          for (final position in _positions)
-            if (_isOnScreen(position.offset, constraints.biggest))
-              _LandmarkMarker(
-                position: position,
-                selected: _selected == position.landmark,
-                zoom: _zoom,
-                onTap: () => unawaited(_visit(position.landmark)),
-              ),
+          ..._markers(constraints.biggest, behind: false),
         ],
       ),
     ),
   );
+
+  List<Widget> _markers(Size size, {required bool behind}) => [
+    for (final position in _positions)
+      if (position.behind == behind && _isOnScreen(position.offset, size))
+        _LandmarkMarker(
+          key: position.onGlobe ? ValueKey(position.landmark) : null,
+          position: position,
+          selected: _selected == position.landmark,
+          zoom: _zoom,
+          onTap: () => unawaited(_visit(position.landmark)),
+        ),
+  ];
 
   bool _isOnScreen(Offset offset, Size size) =>
       offset.dx >= -_landmarkViewportPadding.left &&
@@ -204,6 +280,7 @@ class _WorldLandmarksPageState extends State<WorldLandmarksPage> {
 
 class _LandmarkMarker extends StatelessWidget {
   const new({
+    super.key,
     required this.position,
     required this.selected,
     required this.zoom,
@@ -225,9 +302,11 @@ class _LandmarkMarker extends StatelessWidget {
         (selected ? _selectedLandmarkMarkerFontSize : _landmarkMarkerFontSize) *
         scale;
 
+    final center = position.offset + position.direction * (size / 2);
+
     return Positioned(
-      left: position.offset.dx - size / 2,
-      top: position.offset.dy - size,
+      left: center.dx - size / 2,
+      top: center.dy - size / 2,
       child: Semantics(
         button: true,
         label: 'Fly to ${landmark.name}, ${landmark.country}',
@@ -268,7 +347,17 @@ class _LandmarkMarker extends StatelessWidget {
 }
 
 class _LandmarkPosition {
-  const new({required this.landmark, required this.offset});
+  const new({
+    required this.landmark,
+    required this.offset,
+    this.direction = const Offset(0, -1),
+    this.onGlobe = false,
+    this.behind = false,
+  });
+
+  final Offset direction;
+  final bool onGlobe;
+  final bool behind;
 
   final WorldLandmark landmark;
   final Offset offset;

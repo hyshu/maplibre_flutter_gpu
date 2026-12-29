@@ -11,13 +11,17 @@ abstract final class CommandPayloadSections {
   static const camera = 8;
   static const fillExtrusionFeatures = 16;
   static const depthRange = 32;
+  static const projection = 64;
+  static const colorRamp = 128;
   static const all =
       texture |
       stencil |
       renderTarget |
       camera |
       fillExtrusionFeatures |
-      depthRange;
+      depthRange |
+      projection |
+      colorRamp;
 }
 
 /// Reuses a checked cursor over one frame's borrowed command payload arena.
@@ -37,11 +41,15 @@ final class CommandPayloadReader {
   var tilePropsOffset = 0;
   var tilePropsSize = 0;
   var _textureOffset = -1;
+  var _rampOffset = -1;
   var _stencilOffset = -1;
   var _renderTargetOffset = -1;
   var _cameraOffset = -1;
   var _fillExtrusionFeaturesOffset = -1;
   var _depthRangeOffset = -1;
+
+  /// Start of the per-tile globe uniforms, or -1 for planar draws.
+  var projectionOffset = -1;
 
   /// Selects a command after validating every block against its payload range.
   ///
@@ -55,11 +63,13 @@ final class CommandPayloadReader {
     tilePropsOffset = 0;
     tilePropsSize = 0;
     _textureOffset = -1;
+    _rampOffset = -1;
     _stencilOffset = -1;
     _renderTargetOffset = -1;
     _cameraOffset = -1;
     _fillExtrusionFeaturesOffset = -1;
     _depthRangeOffset = -1;
+    projectionOffset = -1;
     if (commandOffset < 0 ||
         commandOffset > commands.lengthInBytes - DrawCommandAbi.size) {
       return false;
@@ -132,6 +142,16 @@ final class CommandPayloadReader {
       _depthRangeOffset = cursor;
       cursor += CommandDepthRangeAbi.size;
     }
+    if ((sections & CommandPayloadSections.projection) != 0) {
+      cursor = (cursor + 3) & ~3;
+      projectionOffset = cursor;
+      cursor += CommandProjectionAbi.size;
+    }
+    if ((sections & CommandPayloadSections.colorRamp) != 0) {
+      cursor = (cursor + 7) & ~7;
+      _rampOffset = cursor;
+      cursor += CommandTextureAbi.size;
+    }
 
     return ((cursor + 7) & ~7) == end;
   }
@@ -153,6 +173,16 @@ final class CommandPayloadReader {
     CommandTextureAbi.filter,
     TextureFilterType.linear,
   );
+
+  /// The optional gradient texture is independent of the repeating dash atlas.
+  int get rampAddress => _rampOffset < 0
+      ? 0
+      : data.getUint64(_rampOffset + CommandTextureAbi.data, Endian.little);
+  int get rampWidth => _uint32(_rampOffset, CommandTextureAbi.width);
+  int get rampHeight => _uint32(_rampOffset, CommandTextureAbi.height);
+  int get rampId => _uint32(_rampOffset, CommandTextureAbi.id);
+  int get rampVersion => _uint32(_rampOffset, CommandTextureAbi.version);
+  int get rampChannels => _uint32(_rampOffset, CommandTextureAbi.channels);
   int get stencilReference =>
       _uint32(_stencilOffset, CommandStencilAbi.reference);
   int get stencilMode => _uint32(_stencilOffset, CommandStencilAbi.mode);

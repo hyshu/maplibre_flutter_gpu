@@ -75,6 +75,17 @@ void _packDrawableUniforms({
       Endian.little,
     );
   } else if (shader == ShaderType.circle) {
+    // The native globe scale shares byte 100 with the camera distance patch.
+    if ((flags & DrawCommandFlags.globe) != 0) {
+      destinationData.setFloat32(
+        drawableOffset + RendererUboAbi.circleGlobeScaleOffset,
+        destinationData.getFloat32(
+          drawableOffset + RendererUboAbi.circleCameraDistanceOffset,
+          Endian.little,
+        ),
+        Endian.little,
+      );
+    }
     destinationData.setFloat32(
       drawableOffset + RendererUboAbi.circleCameraDistanceOffset,
       payload.cameraDistance,

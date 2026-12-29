@@ -70,7 +70,7 @@ extension _DesktopGestures on MapGestureCoordinator {
   ) {
     var cameraChanged = false;
     if (settings.scrollEnabled && details.focalPointDelta != Offset.zero) {
-      bridge.moveBy(details.focalPointDelta.dx, details.focalPointDelta.dy);
+      bridge.dragBy(details.focalPointDelta, details.localFocalPoint);
       cameraChanged = true;
     }
     if (settings.zoomEnabled) {

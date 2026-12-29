@@ -112,6 +112,49 @@ Widget _view({
 );
 
 void main() {
+  test('globe location projects heading and accuracy across the date line', () {
+    final frame = _frame(zoom: 2);
+    final projection = UserLocationProjection.captureGlobe(
+      location: MapUserLocation(
+        position: const LatLng(20, 179.99),
+        headingDegrees: 90,
+        accuracyMeters: 5000,
+      ),
+      frame: frame,
+      project: (points) {
+        expect(points, hasLength(67));
+        expect(points[1].longitude, greaterThan(points.first.longitude));
+        expect(points[2].longitude, lessThan(points.first.longitude));
+        expect(points[3].latitude, greaterThan(points.first.latitude));
+        expect(points[19].longitude, greaterThan(180));
+
+        return [
+          const Offset(150, 100),
+          const Offset(150, 101),
+          const Offset(double.nan, double.nan),
+          for (final point in points.skip(3))
+            Offset(point.latitude, point.longitude),
+        ];
+      },
+    )!;
+    final state = projection.forLayout(frame.logicalSize);
+    expect(state.screenPosition, const Offset(150, 100));
+    expect(state.headingRadians, closeTo(math.pi, 1e-8));
+    expect(state.accuracyPolygon, hasLength(64));
+    expect(state.accuracyPolygon.first, isNot(state.accuracyPolygon.last));
+  });
+
+  test('a location behind the globe is hidden', () {
+    expect(
+      UserLocationProjection.captureGlobe(
+        location: MapUserLocation(position: const LatLng(0, 180)),
+        frame: _frame(),
+        project: (points) => [const Offset(double.nan, double.nan)],
+      ),
+      isNull,
+    );
+  });
+
   test('location validates coordinates and optional measurements', () {
     for (final invalid in [
       double.nan,

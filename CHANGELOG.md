@@ -1,3 +1,14 @@
+## 0.5.0-dev.2
+
+* Fix macOS code signing failures when installing the package from pub.dev.
+
+## 0.5.0-dev.1
+
+* Add experimental globe projection. Enable it with
+  `controller.setProjection(MapProjection.globe)`.
+* Add a Pacific globe example with atmospheric glow and a smooth transition
+  to Mercator as you zoom in.
+
 ## 0.4.1
 
 * Remove the package's dependency on Flutter's Material widgets. Apps can

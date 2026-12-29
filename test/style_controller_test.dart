@@ -6,6 +6,34 @@ import 'package:maplibre_flutter_gpu/maplibre_flutter_gpu.dart';
 import 'support/controller_fixtures.dart';
 
 void main() {
+  test(
+    'projection updates keep the style loaded and request a new frame',
+    () async {
+      final calls = <String>[];
+      final bridge = FakeControllerBridge()..onStyleNativeCall = calls.add;
+      final controller = MapLibreMapController.bind(
+        bridge,
+        onStyleMutationRequested: () => calls.add('repaint'),
+      );
+      await controller.setProjection(MapProjection.globe);
+      expect(controller.isGlobeRendering, isTrue);
+      await controller.setProjection(MapProjection.verticalPerspective);
+      await controller.setProjection(MapProjection.mercator);
+      expect(controller.isGlobeRendering, isFalse);
+      expect(calls, [
+        'projection globe',
+        'repaint',
+        'projection vertical-perspective',
+        'repaint',
+        'projection mercator',
+        'repaint',
+      ]);
+      controller.dispose();
+      expect(() => controller.isGlobeRendering, throwsStateError);
+      expect(controller.setProjection(MapProjection.globe), throwsStateError);
+    },
+  );
+
   test('style inspection and mutation follow maplibre_gl contracts', () async {
     final bridge = FakeControllerBridge();
     var styleChangeCount = 0;

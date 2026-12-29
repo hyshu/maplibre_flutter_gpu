@@ -23,7 +23,13 @@ layout(location = 2) in float v_lineprogress;
 layout(location = 3) in vec2 v_gamma_dpr;
 layout(location = 5) in vec2 v_blur_opacity;
 
+#ifdef MLN_GLOBE
+layout(location = 10) in float v_globe_tile_x;
+#endif
 void main() {
+#ifdef MLN_GLOBE
+    if (v_globe_tile_x < 0.0 || v_globe_tile_x >= 8192.0) discard;
+#endif
     float blur = (u_data_driven_mask & 2u) != 0u ? v_blur_opacity.x : u_blur;
     float opacity = (u_data_driven_mask & 4u) != 0u ? v_blur_opacity.y : u_opacity;
     float dist = length(v_normal) * v_width2.s;

@@ -26,6 +26,7 @@ struct LayerPaintPlan {
     uint64_t layerHash = 0;
     uint16_t dynamicMask = 0;
     uint16_t featureStateMask = 0;
+    bool screenSpace = false;
     PaintPropertyPlan<mln::Color> textColor;
     PaintPropertyPlan<mln::Color> textHaloColor;
     PaintPropertyPlan<float> textHaloWidth;

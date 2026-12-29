@@ -12,6 +12,7 @@ EXAMPLES = (
     "example",
     "examples/gpu_map_scene",
     "examples/map_clusters",
+    "examples/map_globe",
     "examples/map_layers",
     "examples/map_style_controls",
     "examples/tv_map_explorer",
@@ -104,23 +105,33 @@ class ReleaseArtifactSourceTest(unittest.TestCase):
         self.write("README.md", b"Updated package documentation.\n")
         self.write("lib/src/widgets/maplibre_map.dart", b"Widget locationMarker;\n")
         self.write("lib/src/widgets/map/map_view.dart", b"Widget markerAboveOverlay;\n")
+        self.bump_versions(b"9.9.9")
+
+    def test_globe_prerelease_reuses_native_artifacts(self):
+        prefix = b"0.5.0-dev."
+        current = int(self.version[len(prefix):]) if self.version.startswith(prefix) else 0
+        self.bump_versions(prefix + str(current + 1).encode())
+
+    def bump_versions(self, target):
         for path in METADATA_PATHS:
             content = (self.repository / path).read_bytes()
             if path.endswith(".lock"):
-                package = content.index(b"  maplibre_flutter_gpu:\n")
-                start = content.index(b"    version:", package)
-                end = content.index(b"\n", start)
-                content = (
-                    content[:start]
-                    + content[start:end].replace(self.version, b"9.9.9")
-                    + content[end:]
-                )
+                packages = [b"maplibre_flutter_gpu"]
+                if path == "examples/map_globe/pubspec.lock":
+                    packages.append(b"maplibre_flutter_landmarks_example")
+                for name in packages:
+                    package = content.index(b"  " + name + b":\n")
+                    start = content.index(b"    version:", package)
+                    end = content.index(b"\n", start)
+                    content = content[:start] + content[start:end].replace(
+                        self.version, target
+                    ) + content[end:]
             elif path.endswith(".yaml"):
                 content = content.replace(
-                    b"version: " + self.version + b"\n", b"version: 9.9.9\n"
+                    b"version: " + self.version + b"\n", b"version: " + target + b"\n"
                 )
             else:
-                content = content.replace(self.version, b"9.9.9")
+                content = content.replace(self.version, target)
             self.write(path, content)
         self.assert_allowed(self.commit())
 
@@ -220,7 +231,7 @@ class ReleaseArtifactSourceTest(unittest.TestCase):
                 self.write(path, content)
                 result = self.verify(self.commit())
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("expected exactly one stable package version", result.stderr)
+                self.assertIn("expected exactly one supported package version", result.stderr)
 
     def test_version_file_deletion_is_rejected(self):
         path = "darwin/maplibre_flutter_gpu.podspec"

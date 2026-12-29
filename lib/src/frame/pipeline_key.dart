@@ -35,6 +35,9 @@ enum RenderPipelineKey {
   lineSdf,
   lineSdfPacked,
   lineSdfDataDriven,
+  lineGradientSdf,
+  lineGradientSdfPacked,
+  lineGradientSdfDataDriven,
   lineGradient,
   lineGradientPacked,
   lineGradientDataDriven,
@@ -51,6 +54,10 @@ enum RenderPipelineKey {
   raster,
   backgroundPattern,
   clippingMask,
+  globeDepth,
+  sky,
+  atmosphere,
+  colorRelief,
   tileMaskId,
   fillBatched,
   fillDataDrivenBatched,
@@ -133,6 +140,12 @@ RenderPipelineKey pipelineKeyFor({required int shader, required int flags}) =>
             : lineUsesDataDrivenPipeline(flags)
             ? .lineDataDriven
             : .line,
+      ShaderType.lineSDF when (flags & DrawCommandFlags.colorRamp) != 0 =>
+        lineUsesPackedFloatVertices(shader, flags)
+            ? .lineGradientSdfPacked
+            : lineUsesDataDrivenPipeline(flags)
+            ? .lineGradientSdfDataDriven
+            : .lineGradientSdf,
       ShaderType.lineSDF =>
         lineUsesPackedFloatVertices(shader, flags)
             ? .lineSdfPacked
@@ -161,6 +174,10 @@ RenderPipelineKey pipelineKeyFor({required int shader, required int flags}) =>
       ShaderType.raster => .raster,
       ShaderType.backgroundPattern => .backgroundPattern,
       ShaderType.clippingMask => .clippingMask,
+      ShaderType.globeDepth => .globeDepth,
+      ShaderType.sky => .sky,
+      ShaderType.atmosphere => .atmosphere,
+      ShaderType.colorRelief => .colorRelief,
       ShaderType.fillExtrusion =>
         fillExtrusionUsesExpandedGpuLayout(flags)
             ? .fillExtrusionExpandedDataDriven

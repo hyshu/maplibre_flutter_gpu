@@ -14,6 +14,12 @@ const _textPlacedFlag = 1 << 0;
 const _iconPlacedFlag = 1 << 1;
 const _textAlongLineFlag = 1 << 2;
 const _iconAlongLineFlag = 1 << 3;
+const _screenSpaceFlag = 1 << 4;
+const _fontFaceBaselineFlag = 1 << 5;
+
+// FreeType includes a three-pixel glyph border. MapLibre places its 24-pixel
+// em at a shaping offset of -17 from the label center.
+const _fontFaceBaseline = (24 + 3 - 17) / 24;
 
 const _verticalFlag = 1 << 0;
 const _iconSdfFlag = 1 << 1;

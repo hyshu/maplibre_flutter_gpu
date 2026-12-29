@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "baseUrl": "https://github.com/hyshu/maplibre_flutter_gpu/releases/download/v0.4.1/",
+  "baseUrl": "https://github.com/hyshu/maplibre_flutter_gpu/releases/download/v0.5.0-dev.1/",
   "artifacts": [
-    {"os":"linux","architecture":"x64","archive":"native-linux-x64.tar.gz","member":"linux/x64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"76874a9e8819eebd781ded36d218c4e30679c28fdf6ea407fcde916ff03ba26e"},
-    {"os":"linux","architecture":"arm64","archive":"native-linux-arm64.tar.gz","member":"linux/arm64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"b28496fe8cdf9082ae275087a6387c121ad0fce62e3d102c2294598f90f2cf9d"},
-    {"os":"windows","architecture":"x64","archive":"native-windows-x64.tar.gz","member":"windows/x64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"4e9e975d244411381e266a4747c7e53b9a8f2f3a048cc3b1108d3dfac08fa9b2"},
-    {"os":"windows","architecture":"arm64","archive":"native-windows-arm64.tar.gz","member":"windows/arm64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"cf3a14739a063260ff6f7984dd1fcae1b3d8d14a6c613a9f2bad451bba601ce6"}
+    {"os":"linux","architecture":"x64","archive":"native-linux-x64.tar.gz","member":"linux/x64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"f0c112505a24093f8d4c888e8c6f056582129d1189192ba0b0bdcf1361a225f1"},
+    {"os":"linux","architecture":"arm64","archive":"native-linux-arm64.tar.gz","member":"linux/arm64/libmaplibre_bridge.so","library":"libmaplibre_bridge.so","sha256":"10f86d431febb34481b2bc20aef87c8f5bba063c6a597551676e3a92fe618645"},
+    {"os":"windows","architecture":"x64","archive":"native-windows-x64.tar.gz","member":"windows/x64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"c9313406629704bb683c878335636b98296e38677da69edda932d2e281640b33"},
+    {"os":"windows","architecture":"arm64","archive":"native-windows-arm64.tar.gz","member":"windows/arm64/maplibre_bridge.dll","library":"maplibre_bridge.dll","sha256":"393af65ad210bff8f7acea160522602f511dba532679d061ddbb9dfa2bb8b8d2"}
   ]
 }

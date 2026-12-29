@@ -108,8 +108,9 @@ class MapUserLocationRenderState {
 
   /// The accuracy boundary in logical layout pixels.
   ///
-  /// Like the native location annotation, its radius uses the ground scale at
-  /// the location latitude and its vertical extent follows camera pitch.
+  /// On a flat map the radius uses the ground scale at the location latitude
+  /// and its vertical extent follows camera pitch. On a globe each boundary
+  /// point is projected individually and hidden points are omitted.
   /// The first point is not repeated at the end. The list is empty when no
   /// positive accuracy was supplied or its boundary could not be projected.
   final List<Offset> accuracyPolygon;

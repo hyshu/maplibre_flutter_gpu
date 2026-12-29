@@ -42,7 +42,7 @@ class UserLocationProjection {
       frame.logicalSize,
       transform,
     );
-    if (position == null) return null;
+    if (position == null || !_finite(position)) return null;
     final heading = location.headingDegrees;
     final pitchScale = math.cos(frame.camera.tilt * math.pi / 180).abs();
     final direction = heading == null
@@ -89,6 +89,87 @@ class UserLocationProjection {
           ? vector
           : null,
       accuracyPolygon: List.unmodifiable(polygon),
+    );
+  }
+
+  /// Projects the location and its geodesic boundary in one pinned frame.
+  ///
+  /// [project] returns a non-finite offset for each point behind the horizon.
+  /// A hidden center omits the entire location, including the accuracy ring.
+  static UserLocationProjection? captureGlobe({
+    required MapUserLocation location,
+    required MapFrameState frame,
+    required List<Offset> Function(
+      List<({double latitude, double longitude, int tileWrap})>,
+    )
+    project,
+  }) {
+    final origin = location.position;
+    final wrap = ((frame.camera.target.longitude - origin.longitude) / 360)
+        .round();
+    final latitude = origin.latitude * math.pi / 180;
+    final sinLat = math.sin(latitude);
+    final cosLat = math.cos(latitude);
+    final points = [
+      (latitude: origin.latitude, longitude: origin.longitude, tileWrap: wrap),
+    ];
+
+    // Keep longitudes continuous across the antimeridian during the blend.
+    void destination(double bearing, double distance) {
+      final sinD = math.sin(distance);
+      final cosD = math.cos(distance);
+      final sinY = (sinLat * cosD + cosLat * sinD * math.cos(bearing)).clamp(
+        -1.0,
+        1.0,
+      );
+      final delta = math.atan2(
+        math.sin(bearing) * sinD * cosLat,
+        cosD - sinLat * sinY,
+      );
+      points.add((
+        latitude: math.asin(sinY) * 180 / math.pi,
+        longitude: origin.longitude + delta * 180 / math.pi,
+        tileWrap: wrap,
+      ));
+    }
+
+    final heading = location.headingDegrees;
+    if (heading != null) {
+      // A short arc resolves local north even near the edge of the planet.
+      final step = math.min(
+        0.001,
+        2 * math.pi / (512 * math.pow(2, frame.camera.zoom)),
+      );
+      destination(heading * math.pi / 180, step);
+      destination(heading * math.pi / 180 + math.pi, step);
+    }
+    final ringStart = points.length;
+    final accuracy = location.accuracyMeters;
+    if (accuracy != null && accuracy > 0) {
+      for (var i = 0; i < 64; i++) {
+        destination(i * 2 * math.pi / 64, accuracy / _earthRadius);
+      }
+    }
+    final projected = project(points);
+    final position = projected.first;
+    if (!_finite(position)) return null;
+    Offset? vector;
+    if (heading != null) {
+      final ahead = _finite(projected[1]) ? projected[1] : position;
+      final behind = _finite(projected[2]) ? projected[2] : position;
+      final direction = ahead - behind;
+      if (direction.distanceSquared > 1e-12) vector = direction;
+    }
+    final boundary = projected.skip(ringStart).where(_finite).toList();
+
+    return UserLocationProjection._(
+      location: location,
+      frame: frame,
+      position: position,
+      headingVector: vector,
+      accuracyPolygon: boundary.length < 3
+          ? const []
+          : List.unmodifiable(boundary),
     );
   }
 

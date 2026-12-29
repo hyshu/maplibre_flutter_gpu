@@ -58,7 +58,8 @@ void main() {
     'uniform repaint replays a stationary map without GPU callbacks',
     (tester) async {
       final customizer = FillExtrusionCustomizer.withResources(
-        createPipeline: (_, _, _) => throw StateError('No material expected'),
+        createPipeline: (_, _, _, _) =>
+            throw StateError('No material expected'),
         uploadBuffer: (_) => throw StateError('No geometry expected'),
       );
       final repaint = ValueNotifier<int>(0);
@@ -122,7 +123,8 @@ void main() {
     testWidgets('stationary repaint updates each stratum '
         '(async $asyncSnapshots, retained $replayAvailable)', (tester) async {
       final customizer = FillExtrusionCustomizer.withResources(
-        createPipeline: (_, _, _) => throw StateError('No material expected'),
+        createPipeline: (_, _, _, _) =>
+            throw StateError('No material expected'),
         uploadBuffer: (_) => throw StateError('No geometry expected'),
       );
       final repaint = ChangeNotifier();
@@ -239,7 +241,8 @@ void main() {
     'paused GPU painter ignores external repaint and resource changes',
     (tester) async {
       final customizer = FillExtrusionCustomizer.withResources(
-        createPipeline: (_, _, _) => throw StateError('No material expected'),
+        createPipeline: (_, _, _, _) =>
+            throw StateError('No material expected'),
         uploadBuffer: (_) => throw StateError('No geometry expected'),
       );
       final repaint = ChangeNotifier();
@@ -599,7 +602,7 @@ void main() {
     tester,
   ) async {
     final customizer = FillExtrusionCustomizer.withResources(
-      createPipeline: (_, _, _) => throw StateError('No material expected'),
+      createPipeline: (_, _, _, _) => throw StateError('No material expected'),
       uploadBuffer: (_) => throw StateError('No geometry expected'),
     );
     final renderer = _ReplayRenderer(customizer, null);
