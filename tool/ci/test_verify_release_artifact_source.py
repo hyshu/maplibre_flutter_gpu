@@ -108,7 +108,9 @@ class ReleaseArtifactSourceTest(unittest.TestCase):
         self.bump_versions(b"9.9.9")
 
     def test_globe_prerelease_reuses_native_artifacts(self):
-        self.bump_versions(b"0.5.0-dev.2")
+        prefix = b"0.5.0-dev."
+        current = int(self.version[len(prefix):]) if self.version.startswith(prefix) else 0
+        self.bump_versions(prefix + str(current + 1).encode())
 
     def bump_versions(self, target):
         for path in METADATA_PATHS:

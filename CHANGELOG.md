@@ -1,3 +1,7 @@
+## 0.5.0-dev.2
+
+* Fix macOS code signing failures when installing the package from pub.dev.
+
 ## 0.5.0-dev.1
 
 * Add experimental globe projection. Enable it with

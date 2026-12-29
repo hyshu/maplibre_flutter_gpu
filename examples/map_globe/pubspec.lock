@@ -210,14 +210,14 @@ packages:
       path: "../.."
       relative: true
     source: path
-    version: "0.5.0-dev.1"
+    version: "0.5.0-dev.2"
   maplibre_flutter_landmarks_example:
     dependency: "direct main"
     description:
       path: "../../example"
       relative: true
     source: path
-    version: "0.5.0-dev.1"
+    version: "0.5.0-dev.2"
   matcher:
     dependency: transitive
     description:
